@@ -26,7 +26,7 @@ private:
 	~CAnimEdit_Manager();
 
 public:
-	HRESULT Initilize();
+	HRESULT Initialize();
 
 
 	HRESULT SetupTestModel();
@@ -40,12 +40,11 @@ public:
 
 
 public:
-	//잠깐쓸게~
 	_string	GetAnimName(uint32_t iIndex, CHandle Handle);
 	int32_t GetAnimIndex(CHandle Handle);
 public:
 	
-	//-------------------------------------------------------Anim---------------------------------------------------------
+	// 애니메이션 편집
 	void IMGUI_TopBar_Animation(CGameObject* pSampleObj, CComAnimator* pComAnimator);
 	void IMGUI_Select_AnimType();
 	void IMGUI_Slider_Animation();
@@ -68,8 +67,7 @@ private:
 	std::filesystem::path m_ActionFilePath{ "./Resources/SampleClient/Actions/Actions.json" };
 	std::string m_ActionStatus;
 public:
-	//-------------------------------------------------------Anim---------------------------------------------------------
-	// helper 함수들
+	// 파일 및 베이크 유틸리티
 	_bool RenameAnimFile_Overwrite(const std::string& oldFullPath, const std::string& newAnimName, std::string& outNewFullPath);
 	_bool IsSamePath(const std::filesystem::path& a, const std::filesystem::path& b);
 	_bool IsAlreadyLoadedAnim(const std::vector<SPtr<CResModelAnim>>& animations, const std::filesystem::path& loadPath);

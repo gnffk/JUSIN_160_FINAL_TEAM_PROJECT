@@ -20,7 +20,7 @@ CPlayerRagdollController::CPlayerRagdollController(CPlayer& Owner)
 
 HRESULT CPlayerRagdollController::Initialize()
 {
-	// [LSY] 에디터에서 제작한 랙돌 정의를 읽고 플레이어의 컴포넌트 컨테이너에 생성한다.
+	// 에디터에서 제작한 랙돌 정의를 읽어 플레이어의 컴포넌트로 생성한다.
 	PX_RAGDOLL_DESC tRagdoll{};
 	if (FAILED(CGameInstance::Get().JsonDeSerialize(
 		"./Resources/PhysX/Ragdolls/NewRagdoll.ragdoll.json", tRagdoll, "Ragdoll")))
@@ -51,7 +51,7 @@ HRESULT CPlayerRagdollController::Initialize()
 	if (!m_pComPxRagdoll->BindSkeleton(*pModel))
 		return E_FAIL;
 
-	// [LSY] 활성화 전부터 물리 바디가 현재 애니메이션 포즈와 같은 위치를 유지하게 한다.
+	// 활성화 전부터 물리 바디를 현재 애니메이션 포즈에 맞춘다.
 	auto& CombinedBoneMatrices = m_Owner.m_pComModelInstance->Get_CombinedBoneMatrices();
 	if (CombinedBoneMatrices.empty())
 		return S_OK;
@@ -118,8 +118,7 @@ _bool CPlayerRagdollController::RequestFromCurrentMotion()
 	if (m_Owner.m_pComCharacterMotor)
 		vLinearVelocity = m_Owner.m_pComCharacterMotor->GetVelocity();
 
-	// [LSY] CCT의 순간 속도를 그대로 넘기면 대시나 낙하 중 사망할 때
-	// [LSY] 랙돌 전체가 과도하게 튀므로 자연스러운 관성 범위만 승계한다.
+	// 대시나 낙하 중 랙돌이 과도하게 튀지 않도록 CCT 속도를 제한해 전달한다.
 	vLinearVelocity.x = std::clamp(vLinearVelocity.x, -4.f, 4.f);
 	vLinearVelocity.y = std::clamp(vLinearVelocity.y, -1.f, 2.f);
 	vLinearVelocity.z = std::clamp(vLinearVelocity.z, -4.f, 4.f);
@@ -143,7 +142,7 @@ _bool CPlayerRagdollController::TryActivateRequested()
 		return false;
 	}
 
-	// [LSY] 랙돌과 CCT/HurtBox가 동시에 플레이어를 밀지 않도록 게임플레이 물리를 끈다.
+	// 랙돌과 CCT/HurtBox가 동시에 플레이어를 밀지 않도록 게임플레이 물리를 끈다.
 	DisableGameplayPhysics();
 	m_bActivationRequested = false;
 	return true;
@@ -203,7 +202,7 @@ void CPlayerRagdollController::RestoreGameplayPhysics()
 
 	if (m_Owner.m_pComCharacterController)
 	{
-		// [LSY] 랙돌 종료 위치에서 CCT가 이어서 움직이도록 먼저 위치를 동기화한다.
+		// 랙돌 종료 위치에서 CCT가 이어서 움직이도록 먼저 위치를 동기화한다.
 		m_Owner.m_pComCharacterController->SetPosition(m_Owner.GetTransform().GetPosition());
 		m_Owner.m_pComCharacterController->SetFilter(m_tCCTFilterBeforeRagdoll);
 	}
@@ -323,13 +322,13 @@ void CPlayerRagdollController::UpdatePoseBridge()
 	auto& CombinedBoneMatrices = m_Owner.m_pComModelInstance->Get_CombinedBoneMatrices();
 	if (m_pComPxRagdoll->IsRagdollActive())
 	{
-		// [LSY] 활성 랙돌은 PhysX 결과를 렌더링 본 행렬에 반영한다.
+		// 활성 랙돌은 PhysX 결과를 렌더링 본 행렬에 반영한다.
 		m_pComPxRagdoll->WritePhysicsPoseToBones(
 			CombinedBoneMatrices, m_Owner.GetTransform().GetLoadedCombinedWorldMatrix());
 		return;
 	}
 
-	// [LSY] 비활성 랙돌은 애니메이션 포즈를 캐시한 뒤 요청된 전환을 수행한다.
+	// 비활성 랙돌은 애니메이션 포즈를 캐시한 뒤 요청된 전환을 수행한다.
 	if (!m_pComPxRagdoll->CacheAnimationPose(
 		CombinedBoneMatrices, m_Owner.GetTransform().GetLoadedCombinedWorldMatrix()))
 		return;

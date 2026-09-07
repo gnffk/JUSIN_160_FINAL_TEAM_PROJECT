@@ -219,15 +219,6 @@ void CPlayer_Magic_Bullet::LateUpdate(E::_float fTimeDelta)
 {
 	GetTransform().Update();
 
-	//auto matrix = XMLoadFloat4x4(m_pComTransform->GetWorldMatrix());
-
-	//auto cachedCol = CGameInstance::Get().GetDbgLineRender()->GetColor();
-	//auto cachedDepth = CGameInstance::Get().GetDbgLineRender()->GetDepthMode();
-	//CGameInstance::Get().GetDbgLineRender()->SetColor({ 1.f, 0.f, 0.f, 1.f });
-	//CGameInstance::Get().GetDbgLineRender()->SetDepthTest(false);
-	//CGameInstance::Get().GetDbgLineRender()->AddSphere(m_fRadius, matrix);
-	//CGameInstance::Get().GetDbgLineRender()->SetColor(cachedCol);
-	//CGameInstance::Get().GetDbgLineRender()->SetDepthMode(cachedDepth);
 }
 
 HRESULT CPlayer_Magic_Bullet::Render(ID3D11DeviceContext* pContext, const E::RENDER_CTX& ctx)
@@ -331,35 +322,6 @@ void CPlayer_Magic_Bullet::HandleSweepHit(
 	const _bool bHitMonster = nullptr != pHitMonster;
 	if (pHitMonster)
 	{
-	/*	static constexpr const char* HIT_SOUND_PATHS[] =
-		{
-			"./Resources/SampleClient/Sound/avada.wav",
-	
-		};
-		constexpr int HIT_SOUND_COUNT = static_cast<int>(sizeof(HIT_SOUND_PATHS) / sizeof(HIT_SOUND_PATHS[0]));
-		const int iSoundIndex = Engine::RandInt(0, HIT_SOUND_COUNT - 1);
-
-		auto id = CGameInstance::Get().GetSoundManager()->Play3D(
-			HIT_SOUND_PATHS[iSoundIndex],
-			SOUND_3D_DESC{
-				.vPosition = tHit.vHitpos,
-				.fMinDistance = 10.f,
-				.fMaxDistance = 30.f,
-				.eRolloff = SOUND_3D_ROLLOFF::LINEAR
-			},
-			SOUND_PLAY_DESC{
-				.sBusID = SOUND_BUS::SFX,
-				.fVolume = 1.f,
-				.fPitch = 1.f,
-				.iPriority = 64,
-				.bLoop = false
-			}
-		);*/
-		//if (id == INVALID_SOUND_ID)
-		//{
-		//	MSG_BOX("INVALID_SOUND_ID");
-		//}
-
 		pHitMonster->Check_Table(PLAYER_SKILL_TYPE::ATTACK);
 	}
 	if (auto* pPropBarrel = Cast<CPropBarrel>(tHit.pGameObject))

@@ -20,7 +20,7 @@ void CPlayer_DashSkill_State::Enter(CStateMachine* pStateMachine)
 		return;
 	}
 
-	// [LSY] 이전 대시가 강제로 중단됐어도 망토 렌더 억제 상태를 새 진입에 남기지 않는다.
+	// 이전 대시가 강제로 중단됐어도 망토 렌더 상태를 새 진입에 남기지 않는다.
 	pPlayer->SetRenderInfluence(false);
 
 	CacheAnimationIndices(*pPlayer);
@@ -103,9 +103,6 @@ void CPlayer_DashSkill_State::CacheAnimationIndices(const CPlayer& player)
 		return;
 
 	m_iDashAnimIndex = FindAnimationIndex(player, "AN_ProfessorSharp_MasterRig_Hu_Cmbt_DdgeRll_Blink_2Cmbt_anm.bin");
-	//m_iDashAnimIndex = FindAnimationIndex(player, "AN_ProfessorSharp_MasterRig_Hu_Cmbt_DdgeRll_Blink_anm.bin");
-	//m_iDashAnimIndex = FindAnimationIndex(player, "AN_ProfessorSharp_MasterRig_Hu_Cmbt_DdgeRll_Blink1_anm.bin");
-	//m_iDashAnimIndex = FindAnimationIndex(player, "AN_ProfessorSharp_MasterRig_Hu_Cmbt_DdgeRll_Blink1_Loop_anm.bin");
 	m_iDashEndAnimIndex = FindAnimationIndex(player, "AN_ProfessorSharp_MasterRig_Hu_Cmbt_DdgeRll_Blink1_anm.bin");
 
 	m_bAnimationIndicesCached =
@@ -147,7 +144,7 @@ void CPlayer_DashSkill_State::Update(CStateMachine* pStateMachine,_float fTimeDe
 	case PHASE::CAST:
 		if (m_fAnimationRatio >= CAST_START_RATIO)
 		{
-			// DASH 시작 ---------------------------------------------------------------------------------------------------
+			// 대시 시작
 			m_ePhase = PHASE::DASH;    
 			pPlayer->SetRenderInfluence(true);
 
@@ -204,12 +201,6 @@ void CPlayer_DashSkill_State::Update(CStateMachine* pStateMachine,_float fTimeDe
 			_vector lastSpawnPos = XMVectorSet(m_vSpawnPosition.x, m_vSpawnPosition.y, m_vSpawnPosition.z, 1.f);
 			_float distance = XMVectorGetX(
 				XMVector3Length(pos - lastSpawnPos));
-			//_float3 vstart, vend;
-			//vstart = _float3(fpos.x, fpos.y + 2.5f, fpos.z);
-			//vend = _float3(fpos.x, fpos.y - 2.5f, fpos.z);
-			//CGameInstance::Get().AddTrailPoint("PlayerDashTrail1_CPU", "PlayerDashTrail1_CPU", pPlayer->GetHandle(), vstart, vend);
-			_float3 deltaPos;
-			XMStoreFloat3(&deltaPos, lastSpawnPos - pos);
 			if (distance > m_fDistanceOffset) {
 
 				CGameInstance::Get().PlayEffect(
@@ -217,12 +208,11 @@ void CPlayer_DashSkill_State::Update(CStateMachine* pStateMachine,_float fTimeDe
 				m_vSpawnPosition = pPlayer->GetTransform().GetPosition();
 			
 			}
-			///
 		}
 
 		if (m_fDashElapsed >= DASH_DURATION)
 		{
-			// DASH 끝---------------------------------------------------------------------------------------------------
+			// 대시 종료
 			m_ePhase = PHASE::RECOVERY;   
 			pPlayer->PrepareLocomotionResume();
 			ResetSkillControl(*pPlayer);
@@ -260,29 +250,6 @@ void CPlayer_DashSkill_State::Update(CStateMachine* pStateMachine,_float fTimeDe
 				}
 			}
 		}
-		{
-			_float4 fpos = _float4(pPlayer->GetTransform().GetPosition().x, pPlayer->GetTransform().GetPosition().y , pPlayer->GetTransform().GetPosition().z, 1);
-			_vector pos = XMVectorSet(fpos.x, fpos.y, fpos.z, fpos.w);
-			_vector lastSpawnPos = XMVectorSet(m_vSpawnPosition.x, m_vSpawnPosition.y, m_vSpawnPosition.z, 1.f);
-			_float distance = XMVectorGetX(
-				XMVector3Length(pos - lastSpawnPos));
-
-			//if (distance > 2) {
-			//
-			//	CGameInstance::Get().PlayEffect(
-			//		"PlayerDashSmoke", *pPlayer->GetTransform().GetWorldMatrix(), pos);
-			//	m_vSpawnPosition = pPlayer->GetTransform().GetPosition();
-			//}
-			_float3 vstart, vend;
-			vstart = _float3(fpos.x, fpos.y + 2.5f, fpos.z);
-			vend = _float3(fpos.x, fpos.y - 2.5f, fpos.z);
-			//CGameInstance::Get().AddTrailPoint("PlayerDashTrail1_CPU", "PlayerDashTrail1_CPU", vstart, vend);
-
-
-			//if (m_iDashBodyEffectID != INVALID_EFFECT_INSTANCE_ID)
-			//	CGameInstance::Get().SetEffectWorldMatrix(m_iDashBodyEffectID, *pPlayer->GetTransform().GetWorldMatrix());
-		}
-
 		if (m_fAnimationRatio >= RECOVERY_EXIT_RATIO)
 		{
 			pPlayer->GetTransform().SetScale(vNormalScale);
@@ -300,7 +267,7 @@ void CPlayer_DashSkill_State::Exit(CStateMachine* pStateMachine)
 	{
 		ResetSkillControl(*pPlayer);
 		pPlayer->GetTransform().SetScale(_float3{ 1.f, 1.f, 1.f });
-		// [LSY] 정상 종료와 강제 상태 전환 모두에서 망토 렌더 상태를 반드시 복구한다.
+		// 정상 종료와 강제 상태 전환 모두에서 망토 렌더 상태를 복구한다.
 		pPlayer->SetRenderInfluence(false);
 		pPlayer->SetInvincible(false);
 	}

@@ -123,8 +123,6 @@ void CPlayer_RepairoSkill_State::Update(CStateMachine* pStateMachine, _float)
 			m_ePhase = PHASE::REPAIRO;
 			m_fAnimationRatio = 0.f;
 			pAnimator->Play_Anim(m_iRepairoLoopAnimation, false, 0.15f);
-			// TODO: 탐색 범위 판정 및 오브젝트 강조 연출 호출
-
 		}
 	
 	

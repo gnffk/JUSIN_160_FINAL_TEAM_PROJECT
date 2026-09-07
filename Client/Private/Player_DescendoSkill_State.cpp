@@ -52,8 +52,7 @@ void CPlayer_DescendoSkill_State::Enter(CStateMachine* pStateMachine)
 	}
 
 	CacheAnimationIndices(*pPlayer);
-	// Keep the player planted: this cast clip has vertical root motion that
-	// otherwise moves the character controller into the air.
+	// 원본 클립의 수직 루트 모션을 제외해 시전 중 CCT가 떠오르지 않게 한다.
 	SetSkillControl(*pPlayer, true, false, false);
 	pPlayer->SetCurrentMoveSpeed(0.f);
 	pPlayer->SetCurrentSkill(PLAYER_SKILL_TYPE::DESCENDO);
@@ -130,12 +129,6 @@ void CPlayer_DescendoSkill_State::Update(CStateMachine* pStateMachine, _float)
 		}
 		if (m_fAnimationRatio >= CAST_END_RATIO)
 		{
-		/*	if (!TryApplySkillToTarget(*pPlayer, PLAYER_SKILL_TYPE::DESCENDO))
-			{
-				m_ePhase = PHASE::ATTACK_FAILED;
-				pAnimator->Play_Anim(m_AttackFail_Animation, false, 0.2f);
-				break;
-			}*/
 			{
 				auto* pWeapon = CGameInstance::Get().GetGameObjectByHandleT<CPlayer_Weapon>(pPlayer->GetWeaponHandle());
 				if (!pWeapon)
@@ -143,9 +136,7 @@ void CPlayer_DescendoSkill_State::Update(CStateMachine* pStateMachine, _float)
 				const _float4x4 spawnWorld = pWeapon->GetSpawnWorldMatrix();
 				CGameInstance::Get().PlayEffect("DescendoWips", spawnWorld);
 			}
-			TryApplySkillToTarget(*pPlayer, PLAYER_SKILL_TYPE::DESCENDO); //창준 변경
-			//if (auto pMonster = CGameInstance::Get().GetGameObjectByHandleT<CMonster>(pPlayer->GetTargetHandle()))
-			//	pMonster->Check_Table(PLAYER_SKILL_TYPE::DESCENDO);
+			TryApplySkillToTarget(*pPlayer, PLAYER_SKILL_TYPE::DESCENDO);
 			m_ePhase = PHASE::PUSH;
 			pAnimator->Play_Anim(m_DescendoCast_Animation, false, 0.25f);
 			pAnimator->GetCurAnimState().fSpeed = 1.f;

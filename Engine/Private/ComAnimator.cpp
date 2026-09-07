@@ -179,15 +179,6 @@ void CComAnimator::UpdateGUI()
 		}
 	}
 
-	//if (ImGui::Button("save")) {
-	//	CGameInstance::Get( ).JsonSerialize("./Test.json", m_CurAnimState);
-	//}
-	//if (ImGui::Button("load")) {
-	//	ANIMSTRUCT m_Cur;
-	//	CGameInstance::Get().JsonDeSerialize("./Test.json", m_Cur);
-	//	Play_Anim(m_Cur.iAnimIndex, m_Cur.bLoop);
-	//	m_bPlay = true;
-	//}
 }
 
 CComAnimator::CComAnimator()
@@ -198,73 +189,59 @@ CComAnimator::CComAnimator()
 
 CComAnimator::~CComAnimator()
 {
-	char szLog[128]{};
-	sprintf_s(szLog, "[Destroy] CBTThinkAnimMonster: %p\n", static_cast<void*>(this));
-	OutputDebugStringA(szLog);
-
 }
 
 
 HRESULT CComAnimator::Initialize(void* pArg)
 {
-    if (FAILED(CComponent::Initialize(pArg)))
-    {
-        return E_FAIL;
-    }
+	if (!pArg || FAILED(CComponent::Initialize(pArg)))
+		return E_FAIL;
 
-    if (pArg != nullptr) {
-        CComAnimator::DESC* pDesc = reinterpret_cast<CComAnimator::DESC*>(pArg);
-           
-        m_Comtag = pDesc->sComTag;
-        m_pModelInstance = GetGameObject()->GetComponent<CComModelInstance>(m_Comtag);
-		if (nullptr == m_pModelInstance) return E_FAIL;
+	const auto* pDesc = static_cast<const DESC*>(pArg);
+	m_Comtag = pDesc->sComTag;
+	m_pModelInstance = GetGameObject()->GetComponent<CComModelInstance>(m_Comtag);
+	if (!m_pModelInstance || !m_pModelInstance->GetModel())
+		return E_FAIL;
 
-		int32_t iIndex{-1};
-		iIndex = m_pModelInstance->GetModel()->Get_BoneIndex("Reference");
-		if (iIndex != -1)
+	m_iRootBoneIndex = -1;
+	for (const _char* pRootBoneName : { "Reference", "root", "RigRoot" })
+	{
+		const int32_t iRootBoneIndex =
+			m_pModelInstance->GetModel()->Get_BoneIndex(pRootBoneName);
+		if (iRootBoneIndex >= 0)
 		{
-			m_iRootBoneIndex = iIndex;
-			return S_OK;
+			m_iRootBoneIndex = iRootBoneIndex;
+			break;
 		}
-		iIndex = m_pModelInstance->GetModel()->Get_BoneIndex("root");
-		if (iIndex != -1)
-		{
-			m_iRootBoneIndex = iIndex;
-			return S_OK;
-		}
-		iIndex = m_pModelInstance->GetModel()->Get_BoneIndex("RigRoot");
-		if (iIndex != -1)
-		{
-			m_iRootBoneIndex = iIndex;
-			return S_OK;
-		}
-    }
+	}
 
-
-
-    return S_OK;
+	return S_OK;
 }
 
 HRESULT CComAnimator::Update(_float fTimeDelta)
 {
+	if (!m_bPlay)
+		return S_OK;
 
-    if (m_bPlay) {
-        switch (m_iPlayAnimationType) {
-        case ANIMTYPE::ANIM:
-            if (m_eEvaluationMode == EVALUATION_MODE::GPU) Update_Anim_GPU(fTimeDelta);
-            else if (m_eEvaluationMode == EVALUATION_MODE::CPU_GPU) Update_Anim_CPU_GPU(fTimeDelta);
-            else Update_Anim(fTimeDelta);
-            break;
-        case ANIMTYPE::ACTION:
-            if (m_eEvaluationMode == EVALUATION_MODE::GPU) Update_Action_GPU(fTimeDelta);
-            else if (m_eEvaluationMode == EVALUATION_MODE::CPU_GPU) Update_Action_CPU_GPU(fTimeDelta);
-            else Update_Action(fTimeDelta);
-            break;
-        }
-    }
+	switch (m_iPlayAnimationType)
+	{
+	case ANIMTYPE::ANIM:
+		if (m_eEvaluationMode == EVALUATION_MODE::GPU)
+			return Update_Anim_GPU(fTimeDelta);
+		if (m_eEvaluationMode == EVALUATION_MODE::CPU_GPU)
+			return Update_Anim_CPU_GPU(fTimeDelta);
+		return Update_Anim(fTimeDelta);
 
+	case ANIMTYPE::ACTION:
+		if (m_eEvaluationMode == EVALUATION_MODE::GPU)
+			return Update_Action_GPU(fTimeDelta);
+		if (m_eEvaluationMode == EVALUATION_MODE::CPU_GPU)
+			return Update_Action_CPU_GPU(fTimeDelta);
+		return Update_Action(fTimeDelta);
 
-    return S_OK;
+	default:
+		return E_FAIL;
+	}
 }
 
 HRESULT CComAnimator::Update_Anim(_float fTimeDelta)
@@ -568,9 +545,7 @@ void CComAnimator::Play_UpperAnim(int32_t iAnimIndex, _bool bLoop, _float fFadeD
 	if (m_fUpperFadeDuration <= 0.f)
 		m_fUpperLayerWeight = 1.f;
 
-	// The animation editor can leave the animator paused after timeline
-	// scrubbing.  The upper layer is advanced from Update(), so make sure a
-	// gameplay upper-body request can actually progress its track and fade.
+	// 에디터에서 일시 정지된 뒤에도 상체 애니메이션은 정상 재생되도록 한다.
 	m_bPlay = true;
 }
 
@@ -660,7 +635,7 @@ void CComAnimator::Play_Action(int32_t iActionIndex, _float fBlendDuration)
 
 	auto& ResAnims = pModel->GetAnimations();
 
-	// Action 인덱스 검사
+	// 액션과 첫 애니메이션 인덱스를 확인한다.
 	if (iActionIndex < 0 || iActionIndex >= static_cast<int32_t>(m_Actions.size()))
 		return;
 	if (m_Actions[iActionIndex].Anims.empty())
@@ -761,7 +736,7 @@ void CComAnimator::Update_AnimState(_float fTimeDelta, ANIMSTRUCT& AnimState)
 	}
 	else if (AnimState.fTrackPosition < fPrevTrackPosition)
 	{
-		// 혹시 외부에서 TrackPosition을 되감았을 경우 방어
+		// 외부에서 재생 위치를 되감은 경우 이벤트 탐색 위치를 초기화한다.
 		std::fill(AnimState.KeyFrameIndices.begin(),AnimState.KeyFrameIndices.end(),0);
 	}
 }
@@ -870,7 +845,7 @@ void CComAnimator::Update_ActionState(_float fTimeDelta, ANIMSTRUCT& AnimState)
 	}
 	else if (AnimState.fTrackPosition < fPrevTrackPosition)
 	{
-		// 혹시 외부에서 TrackPosition을 되감았을 경우 방어
+		// 외부에서 재생 위치를 되감은 경우 이벤트 탐색 위치를 초기화한다.
 		std::fill(AnimState.KeyFrameIndices.begin(), AnimState.KeyFrameIndices.end(), 0);
 	}
 }
@@ -912,7 +887,7 @@ void CComAnimator::Build_BoneMatrices_CPU(_float fTimeDelta)
 		m_UpperBodyMask.assign(iBoneCount, 0.f);
 
 
-	// 1. 기본 Bone Local Matrix로 초기화
+	// 기본 로컬 본 행렬로 포즈를 초기화한다.
 	for (size_t i = 0; i < iBoneCount; ++i)
 	{
 		XMStoreFloat4x4(&m_LocalBoneMatrices[i],Bones[i]->Get_TransformationMatrix());
@@ -930,7 +905,7 @@ void CComAnimator::Build_BoneMatrices_CPU(_float fTimeDelta)
 	}
 
 
-	// Combined 올리기 전 Blend 
+	// 계층 누적 전에 이전 포즈와 현재 포즈를 혼합한다.
 	Blend_Anim(fTimeDelta);
 	Update_UpperLayer(fTimeDelta);
 	Build_UpperLocalPose();
@@ -945,7 +920,7 @@ void CComAnimator::Build_BoneMatrices_CPU(_float fTimeDelta)
 		}
 	}
 
-	// 3. Combined Matrix 계산
+	// 부모 계층을 누적해 결합 본 행렬을 계산한다.
 	_matrix matPreTransform = XMLoadFloat4x4(&pModel->Get_PreTransformMatrix());
 
 
@@ -1266,7 +1241,7 @@ void CComAnimator::Sample_Channel_CPU( CResModelChanel* pChannel,_float fTrackPo
 }
 
 _matrix CComAnimator::Evaluate_ChannelMatrix_CPU(CResModelChanel* pChannel, _float fTrackPosition) const {
-	// 이 함수는 처음 Load 해 올때만 Root Bone Transform 빼오기 위해서 만든 함수
+	// 모델을 불러올 때 루트 본의 초기 변환을 추출한다.
 	if (pChannel->Get_KeyFrames().empty())
 		return XMMatrixIdentity();
 
@@ -1283,12 +1258,12 @@ _matrix CComAnimator::Evaluate_ChannelMatrix_CPU(CResModelChanel* pChannel, _flo
 
 
 	uint32_t iKeyFrameIndex = pChannel->FindKeyFrameIndex(fTrackPosition);
-	// 다음 프레임, 이전 프레임 Keyframe 
+	// 현재 재생 위치를 감싸는 두 키프레임을 찾는다.
 	const KEYFRAME& CurKeyFrame = pChannel->Get_KeyFrames()[iKeyFrameIndex];
 	const KEYFRAME& NextKeyFrame = pChannel->Get_KeyFrames()[iKeyFrameIndex + 1];
 
 
-	// 다음 프레임간의 Tickpersecond
+	// 두 키프레임 사이의 보간 비율을 계산한다.
 	float fDuration = NextKeyFrame.fTrackPosition - CurKeyFrame.fTrackPosition;
 	_float fRatio = 0.f;
 
@@ -1321,7 +1296,7 @@ _matrix CComAnimator::Evaluate_ChannelMatrix_CPU(CResModelChanel* pChannel, _flo
 		1.f
 	);
 
-	// Lerp 함수로 보간 
+	// 위치와 크기는 선형 보간하고 회전은 구면 선형 보간한다.
 
 	return XMMatrixAffineTransformation(vScale, XMVectorSet(0.f, 0.f, 0.f, 1.f), vRotation, vTranslation);
 
@@ -1456,7 +1431,7 @@ void CComAnimator::Update_RootMotion_GPU(
 		return;
 	}
 
-	// A loop wrap must not subtract the end pose from the beginning pose.
+	// 반복 구간을 넘어갈 때 끝 포즈와 시작 포즈의 차이가 이동량에 섞이지 않게 한다.
 	if (m_CurAnimState.fTrackPosition < fPreviousTrackPosition)
 	{
 		Invalidate_RootMotionCache();

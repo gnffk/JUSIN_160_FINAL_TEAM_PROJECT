@@ -24,7 +24,7 @@ void CPlayer_DoorPush_State::Enter(CStateMachine* pStateMachine)
 	if (!pPlayer)
 		return;
 
-	// [LSY] 이동 의도는 유지해야 CCT가 문을 계속 밀 수 있다.
+	// 이동 의도는 유지해야 CCT가 문을 계속 밀 수 있다.
 	// 애니메이션 Root Motion만 끄고 문 이동은 PhysX에 맡긴다.
 	pPlayer->SetMovementLocked(false);
 	pPlayer->SetRootMotionRotationActive(false);
@@ -48,7 +48,7 @@ void CPlayer_DoorPush_State::Update(
 	if (!pPlayer || !pPlayerStateMachine)
 		return;
 
-	// [LSY] CCT Hit는 Fixed Tick마다 갱신된다. 짧은 유예시간으로 렌더 프레임과
+	// CCT Hit는 고정 프레임마다 갱신된다. 짧은 유예시간으로 렌더 프레임과
 	// Fixed Tick 사이의 간격 때문에 상태가 깜빡이는 것을 막는다.
 	if (!pPlayer->HasActiveDoorPushContact() ||
 		!pPlayer->HasRawMoveInput() ||

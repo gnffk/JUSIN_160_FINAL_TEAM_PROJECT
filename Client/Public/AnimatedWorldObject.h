@@ -29,8 +29,7 @@ public:
 		_float fStartRatio{};
 		_string sBehaviorMajorTag{};
 		_string sBehaviorMinorTag{};
-		// Optional socket parent.  A negative bone index follows only the
-		// parent's object transform, which is useful for scene-authored props.
+		// 본 인덱스가 없으면 부모 오브젝트의 Transform만 따라간다.
 		E::CHandle ParentHandle{};
 		int32_t iParentBoneIndex{ -1 };
 		_bool bLockLocalRotation{};

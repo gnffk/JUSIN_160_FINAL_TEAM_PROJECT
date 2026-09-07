@@ -9,8 +9,7 @@ NS_END
 
 NS_BEGIN(Client)
 
-// [LSY] 봄바르다 투사체의 이동, Sweep 충돌, 비행/트레일/임팩트 연출을 한곳에서 관리한다.
-// [LSY] 리지드바디 대신 FixedUpdate의 이동 구간을 Sphere Sweep하여 빠른 이동 중 관통을 방지한다.
+// 봄바르다 투사체의 이동, 구형 스윕 충돌, 비행 및 충돌 연출을 관리한다.
 class CPlayer_Bombarda_Bullet final : public CGameObject
 {
 public:
@@ -60,7 +59,7 @@ public:
 	void UpdateGUI() override;
 
 private:
-	// [LSY] 현재 Fixed 구간에서 충돌할 가장 가까운 지점을 검사한다.
+	// 현재 고정 프레임 구간에서 가장 가까운 충돌 지점을 검사한다.
 	_bool SweepTo(
 		const _float3& vStartPosition,
 		const _float3& vTargetPosition,
@@ -98,7 +97,7 @@ private:
 		const _float3& vForward);
 
 private:
-	// [LSY] 경로 샘플과 이동 진행도는 FixedUpdate에서만 변경한다.
+	// 경로 샘플과 이동 진행도는 FixedUpdate에서만 변경한다.
 	_float3 m_vDirection{ 0.f, 0.f, 1.f };
 	_float3 m_vEndPosition{ 0.f, 0.f, 30.f };
 	_float m_fRemainingDistance{};
@@ -119,7 +118,7 @@ private:
 	EFFECT_INSTANCE_ID m_iProjectileEffectID{ INVALID_EFFECT_INSTANCE_ID };
 	CComSound* m_pComSound{};
 	_bool m_bFinished{};
-	_bool m_bDebugDraw{ true };
+	_bool m_bDebugDraw{ false };
 
 public:
 	static UPtr<CPlayer_Bombarda_Bullet> Create();

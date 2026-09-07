@@ -73,7 +73,7 @@ private:
 	_bool	m_bPulling = true;
 	EFFECT_INSTANCE_ID m_iAccioEffectID{ INVALID_EFFECT_INSTANCE_ID };
 
-	// [LSY] 공 아씨오는 같은 상태 안에서 별도 수명으로 관리한다.
+	// 공 아씨오는 같은 상태 안에서 별도 수명으로 관리한다.
 	CHandle m_hObjectBall{};
 	EFFECT_INSTANCE_ID m_iObjectPullEffectID{ INVALID_EFFECT_INSTANCE_ID };
 	EFFECT_INSTANCE_ID m_iObjectGrabEffectID{ INVALID_EFFECT_INSTANCE_ID };

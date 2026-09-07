@@ -11,7 +11,6 @@ private:
 	CBTDecHitPlayer();
 	CBTDecHitPlayer(const CBTDecHitPlayer& rhs);
 	~CBTDecHitPlayer() override;
-	// CBTActionNode을(를) 통해 상속됨
 
 	HRESULT InitializePrototype(void* pArg = nullptr);
 	HRESULT Initalize(void* pArg) override;

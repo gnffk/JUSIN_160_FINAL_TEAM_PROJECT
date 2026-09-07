@@ -3,7 +3,7 @@
 
 NS_BEGIN(Client)
 
-// [LSY] 변신 스킬의 시전 연출과 타깃을 오크통으로 교체하는 시점을 관리한다.
+// 변신 스킬의 시전 연출과 타깃을 오크통으로 교체하는 시점을 관리한다.
 class CPlayer_TransformationSkill_State final : public CPlayer_SkillStateBase
 {
 public:

@@ -151,26 +151,6 @@ public:
 
 
 
-		//void Serialize(ISerializer& serializer) const
-		//{
-		//	WRITE_ALL(serializer, iAnimIndex, fTrackPosition, fSpeed, bLoop, bFinished, KeyFrameIndices);
-		//	//serializer.Write("iAnimIndex", iAnimIndex);
-		//	//serializer.Write("fTrackPosition", fTrackPosition);
-		//	//serializer.Write("fSpeed", fSpeed);
-		//	//serializer.Write("bLoop", bLoop);
-		//	//serializer.Write("bFinished", bFinished);
-		//	//serializer.Write("KeyFrameIndices", KeyFrameIndices);
-		//}
-		//void Deserialize(IDeserializer& deserializer)
-		//{
-		//	READ_ALL(deserializer, iAnimIndex, fTrackPosition, fSpeed, bLoop, bFinished, KeyFrameIndices);
-		//	//deserializer.Read("iAnimIndex", iAnimIndex);
-		//	//deserializer.Read("fTrackPosition", fTrackPosition);
-		//	//deserializer.Read("fSpeed", fSpeed);
-		//	//deserializer.Read("bLoop", bLoop);
-		//	//deserializer.Read("bFinished", bFinished);
-		//	//deserializer.Read("KeyFrameIndices", KeyFrameIndices);
-		//}
 	};
 	 
 	struct ACTIONSTRUCT : public ISerializable {
@@ -219,7 +199,7 @@ public:
 				serializer.Write("vLocalScale", Colliders[i].vLocalScale);
 			}
 
-			// Sound저장 저장
+			// 사운드 저장
 
 			serializer.Write("iSoundSize", Sounds.size());
 			for (int32_t i = 0; i < (int32_t)Sounds.size(); ++i) {
@@ -272,7 +252,7 @@ public:
 				deserializer.Read("vLocalScale", Colliders[i].vLocalScale);
 			}
 
-			// Sound저장 저장
+			// 사운드 불러오기
 			int32_t SoundSize;
 			deserializer.Read("iSoundSize", SoundSize);
 			Sounds.clear();
@@ -315,7 +295,7 @@ public:
 	HRESULT Update(_float fTimeDelta);
 
 
-	// AnimUpdate
+	// 애니메이션 갱신
 	HRESULT	Update_Anim(_float fTimeDelta);
 	void	Update_AnimState(_float fTimeDelta, ANIMSTRUCT& AnimState);
 	void	Update_ActionState(_float fTimeDelta, ANIMSTRUCT& AnimState);
@@ -348,7 +328,7 @@ public:
 	void	Compose_FinalLocalPose();
 
 
-	// ActionUpdate
+	// 액션 갱신
 	HRESULT Update_Action(_float fTimeDelta);
 	HRESULT Update_Anim_CPU_GPU(_float fTimeDelta);
 	HRESULT Update_Action_CPU_GPU(_float fTimeDelta);
@@ -410,7 +390,7 @@ private:
 	uint32_t m_iMorphPreviewTargetIndex{ UINT32_MAX };
 	_float m_fMorphPreviewWeight{};
 
-	CComModelInstance* m_pModelInstance;
+	CComModelInstance* m_pModelInstance{};
 
 
 private:
@@ -425,9 +405,8 @@ private:
 	ANIMSTRUCT m_CurAnimState;
 	ANIMSTRUCT m_PrevAnimState;
 	std::vector<ACTIONSTRUCT> m_Actions;
-	// ActionAnim Num
-	int32_t					 m_curActionsAnim;
-	int32_t					 m_curActions;
+	int32_t					 m_curActionsAnim{ -1 };
+	int32_t					 m_curActions{ -1 };
 	_float				     m_ActionTime{};
 	// 애니메이션 제어를 위한 멤버 변수들
 	_bool		    m_bPlay{ true };
@@ -435,7 +414,7 @@ private:
 	_bool			m_bBlending = true;
 	_float          m_fRatio{ 0.f };
 	_float			m_fBlendTime = 0.f;
-	_float			m_fBlendDuration;
+	_float			m_fBlendDuration{};
 
 	std::vector<_float4x4>				m_LocalBoneMatrices;
 	std::vector<_float4x4>				m_BlendStartLocalMatrices;

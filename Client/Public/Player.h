@@ -62,7 +62,7 @@ public:
 		PX_FILTER_DESC tFilter{
 			.iLayer = ETOUI(COLLISION_LAYER::PLAYER_BODY),
 			.iSimulationMask = PX_ALL_LAYERS,
-			// [LSY] 적 CCT와는 충돌하되 전투용 HurtBox는 이동 Query에서 제외한다.
+			// 적 CCT와는 충돌하되 전투용 HurtBox는 이동 쿼리에서 제외한다.
 			.iQueryMask =
 				ETOUI(COLLISION_LAYER::WORLD_STATIC) |
 				ETOUI(COLLISION_LAYER::WORLD_STATIC_WALL) |
@@ -93,9 +93,7 @@ public:
 	HRESULT Render_Instanced(ID3D11DeviceContext* pContext, const E::RENDER_CTX& ctx, const E::MODEL_INSTANCE_BATCH& Batch) override;
 	HRESULT Update_InstanceBuffer(ID3D11DeviceContext* pContext, const std::vector<GPU_ANIM_INSTANCE_DATA>& Instances);
 
-	/*----------- 광윤 추가 -----------*/
 	bool	GetShadowBounds(BoundingBox& OutBounds) const override;
-	/*---------------------------------*/
 
 	HRESULT Bind_InstanceBuffer(ID3D11DeviceContext* pContext);
 public:
@@ -235,14 +233,14 @@ private:
 	CComModelInstance* m_pComModelInstance{};
 	CComAnimator* m_pModelAnimator{};
 
-	// Anim
+	// 애니메이션 렌더링 리소스
 	SPtr<CResPixelShader> m_pResPixelShader{};
 
 	SPtr<CResVertexShader> m_pResVertexCPUSkinningInstancedShader{};
 
 	SPtr<CResCBuffer> m_pResSkinMeshCBuffer{};
 	CHandle m_Partes[ETOUI(PARTES::END)]{};
-	// [LSY] Fixed CCT Hit와 렌더 프레임 상태 갱신 사이를 연결하는 접촉 유예시간이다.
+	// 고정 물리 갱신과 렌더 프레임 사이의 문 접촉 상태를 유지한다.
 	_float m_fDoorPushContactRemainTime{};
 
 	CComConstantBuffer* m_pComCBufferPerObject{};
@@ -359,14 +357,8 @@ private:
 	_float3 m_vLastProtegoAttackPosition{};
 	std::vector<PROJECTILE_LIFETIME> m_Projectiles{};
 
-	//[LSY] 테스트 로그니 지우셔도 됩니다.
-#ifdef _DEBUG
-	void UpdateStandingGameObjectDebugLog();
-	std::optional<CHandle> m_hDebugStandingGameObject{};
-#endif
-
 private:
-	// [LSY] 몬스터 락온 거리와 무관하게 아씨오 공을 더 먼 거리에서 선택하고 유지한다.
+	// 아씨오 공은 몬스터보다 넓은 거리에서 선택하고 유지한다.
 	static constexpr _float DEFAULT_TARGET_ACQUIRE_RANGE = 100.f;
 	static constexpr _float DEFAULT_TARGET_KEEP_RANGE = 120.f;
 	static constexpr _float ACCIO_BALL_TARGET_ACQUIRE_RANGE = 120.f;
@@ -376,7 +368,7 @@ private:
 
 	CHandle m_hAutoTarget{};
 	CHandle m_hPrevAutoTarget{};
-	// [LSY] 공 아씨오 해제 연출 중 다시 누른 입력만 다음 Locomotion까지 보존한다.
+	// 공 아씨오 해제 중 다시 누른 입력은 다음 이동 상태까지 보존한다.
 	CHandle m_hPendingObjectAccioTarget{};
 	CHandle m_hMonsterHPUITarget{};
 	std::optional<CHandle> m_hPendingAncientThrowTarget{};
@@ -467,8 +459,6 @@ protected:
 
 
 private:
-	//성민 지울거임
-	uint32_t testEffectID{};
 	_float m_fDistanceOffset{ 1.6f };
 	_float3 m_vSpawnPosition{};
 };

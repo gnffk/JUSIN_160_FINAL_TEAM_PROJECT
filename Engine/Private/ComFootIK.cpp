@@ -249,8 +249,7 @@ _bool CComFootIK::ApplyToLocalPose(
 	if (!pModel || LocalBoneMatrices.size() != pModel->GetBones().size())
 		return false;
 
-	// Sample from this frame's animated pose. A target stored by LateUpdate is
-	// one frame old in world space and makes the legs trail behind the bones.
+	// 현재 프레임의 포즈를 기준으로 발 위치를 구해 한 프레임 지연을 막는다.
 	auto& AnimatedCombinedPose = m_CombinedPoseScratch;
 	BuildCombinedPose(*pModel, LocalBoneMatrices, AnimatedCombinedPose);
 	const _matrix matOwnerWorld =
@@ -376,9 +375,6 @@ void CComFootIK::FinalizeDebugPose(
 	UpdateDebugLegState(
 		ModelInstance, m_tRightLegIndices,
 		CombinedBoneMatrices, m_tRightDebugState);
-	// Foot IK 디버그 라인은 필요할 때만 다시 활성화한다.
-	// if (m_bDebugDraw)
-	// 	DrawDebugVisualization();
 }
 
 _bool CComFootIK::SolveLeg(

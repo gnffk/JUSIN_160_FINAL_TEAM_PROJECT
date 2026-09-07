@@ -4,9 +4,6 @@
 #include "ComCollider.h"
 
 NS_BEGIN(Engine)
-class CComPxRigidBody;
-class CComPxBoxCollider;
-class CResPhysXBoxGeometry;
 class CComPxCharacterController;
 class CComCharacterMoveIntent;
 class CComCharacterMotor;
@@ -56,8 +53,6 @@ private:
 		_float fRemainingTime{};
 	};
 
-	CComPxRigidBody* m_pComPxRigidBody{};
-	CComPxBoxCollider* m_pComPxBoxCollider{};
 	CComCollider* m_pComCollider{};
 	CComPxCharacterController* m_pComCharacterController{};
 	CComCharacterMoveIntent* m_pComMoveIntent{};

@@ -19,7 +19,6 @@ CPlayerThirdPersonCamera::CPlayerThirdPersonCamera(const CPlayerThirdPersonCamer
 CPlayerThirdPersonCamera::~CPlayerThirdPersonCamera()
 {
 	// 이벤트 구독 해제
-	//CGameInstance::Get().EventUnsubscribe<FRequestPlayerCameraShake>(m_iShakeListenerID);
 	CGameInstance::Get().EventUnsubscribeAll(GetHandle());
 }
 
@@ -198,7 +197,7 @@ void CPlayerThirdPersonCamera::UpdateFollow(_float fTimeDelta)
 					m_fFlightMaxVerticalLookAhead);
 			}
 		}
-		// [LSY] 랙돌 중에는 고정된 Player Transform 대신 물리 Hips 위치를 추적한다.
+		// 랙돌 중에는 플레이어 Transform 대신 물리 Hips 위치를 추적한다.
 		_float3 vRagdollFollowPosition{};
 		if (pPlayer->TryGetRagdollFollowPosition(vRagdollFollowPosition))
 			vTargetPosition = vRagdollFollowPosition;
@@ -489,7 +488,6 @@ _bool CPlayerThirdPersonCamera::PlayerToCameraSphereSweep(const _float3& PlayerP
 	Desc.tFilter.iQueryMask =
 		ETOUI(COLLISION_LAYER::DEFAULT)
 		| ETOUI(COLLISION_LAYER::WORLD_STATIC);
-	//| ETOUI(COLLISION_LAYER::MOVING_PLATFORM)
 
 
 	PX_SWEEP_RESULT Hit{};

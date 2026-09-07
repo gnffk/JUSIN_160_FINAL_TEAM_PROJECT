@@ -22,7 +22,7 @@ CAnimEdit_Manager::~CAnimEdit_Manager()
 
 }
 
-HRESULT CAnimEdit_Manager::Initilize()
+HRESULT CAnimEdit_Manager::Initialize()
 {
     m_SpeedKeys.clear();
 
@@ -33,8 +33,6 @@ HRESULT CAnimEdit_Manager::Initilize()
 
 HRESULT CAnimEdit_Manager::SetupTestModel()
 {
-	// 반드시 TestModel이 먼저 생성된 후에 CAnimEdit_Manager를 생성해야 한다.
-
 	if (auto layer = CGameInstance::Get().GetGameObjectLayer("TestModelLayer"))
 	{
 		if (!layer->empty())
@@ -56,14 +54,14 @@ void CAnimEdit_Manager::Update(_float fTimeDelta)
 
 _string CAnimEdit_Manager::GetAnimName(uint32_t iIndex, CHandle Handle)
 {
-	if (iIndex < 0)
-		return "";
 	auto pSampleObj = CGameInstance::Get().GetGameObjectByHandle(Handle);
 	if (pSampleObj == nullptr)
 		return "";
 
 	auto pComModelInstance =
 		pSampleObj->GetComponent<CComModelInstance>("ComCModelIntance");
+	if (!pComModelInstance)
+		return "";
 
 	auto pModel = pComModelInstance->GetModel();
 	
@@ -107,7 +105,6 @@ int32_t CAnimEdit_Manager::GetAnimIndex(CHandle Handle)
                 {
                     m_iSelectedAnimIndex = static_cast<int>(i);
                 
-                   // ImGui::CloseCurrentPopup();
                 }
             }
         }
@@ -200,7 +197,7 @@ void CAnimEdit_Manager::IMGUI_TopBar_Animation(CGameObject* pSampleObj,CComAnima
 	if (!pSampleObj || !pComAnimator)
 		return;
 
-	// 여기 안에 기존 Save 관련 static 상태들 둔다.
+	// 저장 창에서 유지할 편집 상태
 	static bool s_bOpenRenamePopup = false;
 	static bool s_bOpenSaveFilePopup = false;
 	static bool s_bOpenSaveConfirmPopup = false;
@@ -210,9 +207,7 @@ void CAnimEdit_Manager::IMGUI_TopBar_Animation(CGameObject* pSampleObj,CComAnima
 
 	static std::filesystem::path s_SaveTargetPath;
 
-	// ------------------------------------------------------------
-	// Animation Save
-	// ------------------------------------------------------------
+	// 애니메이션 저장
 	if (ImGui::Button("Save", ImVec2(100.f, 28.f)))
 	{
 		ImGui::OpenPopup("SaveAnimAction");
@@ -265,9 +260,7 @@ void CAnimEdit_Manager::IMGUI_TopBar_Animation(CGameObject* pSampleObj,CComAnima
 		ImGui::OpenPopup("ConfirmSaveAnimFile");
 	}
 
-	// ------------------------------------------------------------
-	// Rename Animation
-	// ------------------------------------------------------------
+	// 애니메이션 이름 변경
 	if (ImGui::BeginPopupModal("RenameAnim", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
 	{
 		ImGui::Text("Rename Animation File");
@@ -301,7 +294,7 @@ void CAnimEdit_Manager::IMGUI_TopBar_Animation(CGameObject* pSampleObj,CComAnima
 							s_szRenameBuffer,
 							newPath))
 						{
-							// [LSY] 공유 Clip의 파일명 변경과 ResourceManager 경로 캐시를 함께 갱신한다.
+							// 공유 클립의 파일명과 리소스 경로 캐시를 함께 갱신한다.
 							CGameInstance::Get().MoveResourcePathLookup(
 								oldPath, newPath, pAnim);
 							pAnim->SetAnimName(s_szRenameBuffer);
@@ -324,9 +317,7 @@ void CAnimEdit_Manager::IMGUI_TopBar_Animation(CGameObject* pSampleObj,CComAnima
 		ImGui::EndPopup();
 	}
 
-	// ------------------------------------------------------------
-	// Save Animation As New File
-	// ------------------------------------------------------------
+	// 새 파일로 저장
 	if (ImGui::BeginPopupModal("SaveAnimFile", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
 	{
 		ImGui::Text("Save Current Animation As New File");
@@ -377,9 +368,7 @@ void CAnimEdit_Manager::IMGUI_TopBar_Animation(CGameObject* pSampleObj,CComAnima
 		ImGui::EndPopup();
 	}
 
-	// ------------------------------------------------------------
-	// Confirm Save Animation
-	// ------------------------------------------------------------
+	// 저장 확인
 	if (ImGui::BeginPopupModal("ConfirmSaveAnimFile", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
 	{
 		ImGui::Text("Really save this animation?");
@@ -421,9 +410,7 @@ void CAnimEdit_Manager::IMGUI_TopBar_Animation(CGameObject* pSampleObj,CComAnima
 
 	ImGui::SameLine();
 
-	// ------------------------------------------------------------
-	// Animation Load
-	// ------------------------------------------------------------
+	// 애니메이션 불러오기
 	if (ImGui::Button("Load", ImVec2(100.f, 28.f)))
 	{
 		ImGui::OpenPopup("LoadAnim");
@@ -433,9 +420,7 @@ void CAnimEdit_Manager::IMGUI_TopBar_Animation(CGameObject* pSampleObj,CComAnima
 
 	ImGui::SameLine();
 
-	// ------------------------------------------------------------
-	// Current Animation 표시
-	// ------------------------------------------------------------
+	// 현재 애니메이션 표시
 	auto pComModelInstance =
 		pSampleObj->GetComponent<CComModelInstance>("ComCModelIntance");
 
@@ -488,9 +473,7 @@ void CAnimEdit_Manager::IMGUI_Slider_Animation()
     if (nullptr == pAnim)
         return;
 
-    //----------------------------------------
-    // 창 위치 (화면 중앙 아래)
-    //----------------------------------------
+	// 화면 중앙 아래에 배치한다.
 
     ImGuiViewport* pViewport = ImGui::GetMainViewport();
 
@@ -509,9 +492,7 @@ void CAnimEdit_Manager::IMGUI_Slider_Animation()
         ImGuiWindowFlags_NoMove |
         ImGuiWindowFlags_NoCollapse);
 
-    //----------------------------------------
-    // Timeline
-    //----------------------------------------
+	// 타임라인
 
     float fDuration = pAnim->GetDuration();
     float fCurrentPos = pComAnimator->GetCurAnimState().fTrackPosition;
@@ -535,7 +516,7 @@ void CAnimEdit_Manager::IMGUI_Slider_Animation()
 		// 에디터에서 스크럽할 때는 멈추는 게 자연스러움
 		pComAnimator->SetPlay(false);
 
-		// Resource Anim 말고 Animator의 TrackPosition을 바꿔야 함
+		// 리소스 원본이 아니라 애니메이터의 현재 재생 위치를 변경한다.
 		pComAnimator->SetTrackPosition(fCurrentPos);
         
     }
@@ -688,9 +669,7 @@ void CAnimEdit_Manager::IMGUI_Speed_Animation()
         m_SpeedKeys.push_back({ 0.f, 1.f });
     }
 
-    //----------------------------------------
-    // 창 위치
-    //----------------------------------------
+	// 창 위치
     ImGuiViewport* pViewport = ImGui::GetMainViewport();
 
     constexpr float WINDOW_WIDTH = 380.f;
@@ -711,9 +690,7 @@ void CAnimEdit_Manager::IMGUI_Speed_Animation()
 
     ImGui::Begin("Animation Speed Editor");
 
-    //----------------------------------------
-    // 현재 정보
-    //----------------------------------------
+	// 현재 정보
     float fCurrentSpeed = GetSpeedAtTime(fCurrentPos);
 
     ImGui::Text("Current Anim : %s", pAnim->GetAnimName().c_str());
@@ -722,9 +699,7 @@ void CAnimEdit_Manager::IMGUI_Speed_Animation()
 
     ImGui::Separator();
 
-    //----------------------------------------
-    // 현재 위치에 Speed Key 추가
-    //----------------------------------------
+	// 현재 위치에 속도 키 추가
     static float s_fNewSpeed = 1.f;
 
     ImGui::DragFloat("New Speed", &s_fNewSpeed, 0.01f, 0.05f, 50.f, "%.2fx");
@@ -754,9 +729,7 @@ void CAnimEdit_Manager::IMGUI_Speed_Animation()
 
     ImGui::Separator();
 
-    //----------------------------------------
-    // Speed Key 목록
-    //----------------------------------------
+	// 속도 키 목록
     ImGui::Text("Speed Keys");
 
     static int s_iSelectedSpeedKey = -1;
@@ -787,9 +760,7 @@ void CAnimEdit_Manager::IMGUI_Speed_Animation()
 
     ImGui::EndChild();
 
-    //----------------------------------------
-    // 선택된 Speed Key 편집
-    //----------------------------------------
+	// 선택한 속도 키 편집
     if (s_iSelectedSpeedKey >= 0 &&
         s_iSelectedSpeedKey < static_cast<int>(m_SpeedKeys.size()))
     {
@@ -852,9 +823,7 @@ void CAnimEdit_Manager::IMGUI_Speed_Animation()
 
     ImGui::Separator();
 
-    //----------------------------------------
-    // 디버그 출력
-    //----------------------------------------
+	// 베이크 결과 미리 보기
     ImGui::Text("Bake Preview");
 
     for (int i = 0; i < static_cast<int>(m_SpeedKeys.size()); ++i)
@@ -912,8 +881,7 @@ void CAnimEdit_Manager::UpdateGUI()
 	ImGui::TextDisabled("Gameplay animation updates are paused for this target.");
 	if (ImGui::Button("Release Target"))
 	{
-		// Timeline scrubbing pauses the animator. Returning control to gameplay
-		// must not leave the target frozen.
+		// 편집을 마칠 때 타임라인 일시 정지를 해제한다.
 		pComAnimator->SetPlay(true);
 		ClearTarget();
 		ImGui::End();
@@ -993,8 +961,7 @@ void CAnimEdit_Manager::UpdateGUI()
 				const auto previousColor = debugDraw->GetColor();
 				const auto previousDepth = debugDraw->GetDepthMode();
 				debugDraw->SetDepthTest(false);
-				// Match the exact transform used by the model renderer. The plain
-				// world matrix omits inherited/model scale for attached objects.
+				// 부착 오브젝트의 상속 스케일까지 포함한 렌더 행렬을 사용한다.
 				const _matrix world =
 					pSampleObj->GetTransform().GetLoadedCombinedWorldMatrix();
 				for (int32_t i = 0;
@@ -1069,7 +1036,7 @@ _bool CAnimEdit_Manager::RenameAnimFile_Overwrite(const std::string& oldFullPath
     if (!std::filesystem::exists(oldPath))
         return false;
 
-    // 사용자가 "Walk"만 입력하면 기존 확장자 .bin 붙이기
+    // 확장자를 생략하면 .bin을 붙인다.
     std::filesystem::path inputName = newAnimName;
     std::string newFileName = newAnimName;
 
@@ -1080,7 +1047,7 @@ _bool CAnimEdit_Manager::RenameAnimFile_Overwrite(const std::string& oldFullPath
 
     std::error_code ec;
 
-    // 완전히 같은 경로면 파일 rename 할 필요 없음
+    // 원본과 대상 경로가 같으면 이름을 변경하지 않는다.
     if (std::filesystem::absolute(oldPath).lexically_normal() ==
         std::filesystem::absolute(newPath).lexically_normal())
     {
@@ -1170,7 +1137,7 @@ _bool CAnimEdit_Manager::WriteSaveBakedBinary(const std::string& _path,const std
     float fSourceDuration = pAnim->GetDuration();
     float fTickPerSecond = pAnim->GetTickPerSecond();
 
-    // 30fps 기준으로 굽기
+    // 30 FPS 기준으로 키프레임을 굽는다.
     // 더 부드럽게 하고 싶으면 60.f
     constexpr float fBakeSampleFPS = 30.f;
 
@@ -1198,10 +1165,10 @@ _bool CAnimEdit_Manager::WriteSaveBakedBinary(const std::string& _path,const std
 
     file.write((char*)&MFH, sizeof(MFH));
 
-    // 굽힌 Duration 저장
+    // 베이크한 재생 시간을 저장한다.
     pushAnim(&fBakedDuration, sizeof(float));
 
-    // TPS는 기존 TPS 유지
+    // 초당 틱 수는 원본 값을 유지한다.
     pushAnim(&fTickPerSecond, sizeof(float));
 
     uint32_t ChannelCount = pAnim->GetNumChannel();
@@ -1276,7 +1243,7 @@ std::vector<CAnimEdit_Manager::BAKE_SAMPLE> CAnimEdit_Manager::BuildBakeSamples(
     float fSourceTrack = 0.f;
     float fBakedTrack = 0.f;
 
-    // 예: TPS 60, SampleFPS 30이면 2 tick마다 키프레임 하나 생성
+    // 예: 초당 60틱을 30 FPS로 굽는 경우 2틱마다 키프레임을 만든다.
     const float fDeltaTrack = fTickPerSecond / fSampleFPS;
 
     while (fSourceTrack < fSourceDuration)
@@ -1552,10 +1519,10 @@ void CAnimEdit_Manager::IMGUI_ActionEditor()
 			}
 			ImGui::EndTable();
 		}
-		// Animation 기준 LastTime 먼저 계산
+		// 애니메이션 구간을 기준으로 액션 종료 시간을 먼저 계산한다.
 		RefreshActionLastTime(action, pSampleObj);
 
-		// std::string 편집용
+		// 이름 편집용 버퍼
 		auto InputString =
 			[](
 				const char* pLabel,
@@ -1583,9 +1550,7 @@ void CAnimEdit_Manager::IMGUI_ActionEditor()
 			};
 
 
-		// ============================================================
-		// Collider Events
-		// ============================================================
+		// 콜라이더 이벤트
 
 		ImGui::Spacing();
 		ImGui::Separator();
@@ -1759,9 +1724,7 @@ void CAnimEdit_Manager::IMGUI_ActionEditor()
 		}
 
 
-		// ============================================================
-		// Sound Events
-		// ============================================================
+		// 사운드 이벤트
 
 		ImGui::Spacing();
 		ImGui::Separator();
@@ -1965,8 +1928,8 @@ void CAnimEdit_Manager::IMGUI_ActionEditor()
 		}
 
 
-		// Collider와 Sound가 Animation보다 뒤에 있으면
-		// Action LastTime을 이벤트 위치까지 늘림
+		// 콜라이더나 사운드 이벤트가 애니메이션보다 늦으면
+		// 액션 종료 시간을 해당 이벤트까지 늘린다.
 		for (const auto& collider : action.Colliders)
 		{
 			action.LastTime =
@@ -2037,7 +2000,7 @@ void CAnimEdit_Manager::RefreshActionLastTime(CComAnimator::ACTIONSTRUCT& action
 UPtr<CAnimEdit_Manager> CAnimEdit_Manager::Create()
 {
 	auto pInstance = UPtr<CAnimEdit_Manager>(new CAnimEdit_Manager{});
-	if (FAILED(pInstance->Initilize()))
+	if (FAILED(pInstance->Initialize()))
 	{
 		MSG_BOX("CAnimEdit_Manager Create Failed");
 		return nullptr;

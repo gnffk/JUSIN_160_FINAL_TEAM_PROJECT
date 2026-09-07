@@ -238,7 +238,7 @@ void CPlayer_Stupefy_Bullet::Finish(const _float3& position, const _float3& norm
 		XMStoreFloat4x4(&world, impactWorld);
 		CGameInstance::Get().PlayEffect(m_sImpactEffect, world, vLook);
 	}
-	// Impact Sound
+	// 충돌음
 	if (auto* pSoundManager = CGameInstance::Get().GetSoundManager())
 	{
 		SOUND_3D_DESC Sound3DDesc{

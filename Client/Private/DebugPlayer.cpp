@@ -2,8 +2,6 @@
 #include "GameInstance.h"
 #include "DebugPlayer.h"
 #include "Collider.h"
-#include "ComPxRigidBody.h"
-#include "ComPxBoxCollider.h"
 #include "ComPxSphereCollider.h"
 #include "ComPxCapsuleCollider.h"
 #include "Resources.h"
@@ -32,32 +30,10 @@ HRESULT CDebugPlayer::Initialize(void* pArg)
 	if (FAILED(CGameObject::Initialize(pArg)))
 		return E_FAIL;
 
-	//{
-	//	CComPxRigidBody::DESC Desc{};
-	//	Desc.eType = CComPxRigidBody::TYPE::STATIC;
-	//	if (FAILED(AddComponentFromProto("PHYSX", "Prototype_Component_ComPxRigidBody", "ComPxRigidBody", &Desc, &m_pComPxRigidBody)))
-	//	{
-	//		return E_FAIL;
-	//	};
-	//}
-
-	//{
-	//	CComPxBoxCollider::DESC Desc{};
-	//	Desc.pComPxRigidBody = m_pComPxRigidBody;
-	//	Desc.pResBoxGeo = CResPhysXBoxGeometry::CreateAndLoad({ .vHalfExtents = {0.5f, 0.5f, 0.5f} });
-	//	Desc.pResMaterial = CResPhysXMaterial::CreateAndLoad({});
-	//	if (FAILED(AddComponentFromProto("PHYSX", "Prototype_Component_ComPxBoxCollider", "ComPxBoxCollider", &Desc, &m_pComPxBoxCollider)))
-	//	{
-	//		return E_FAIL;
-	//	};
-	//}
-
 	{
 		CComPxCharacterController::DESC Desc{};
 		Desc.pResMaterial = CResPhysXMaterial::CreateAndLoad(CResPhysXMaterial::DESC{});
 		Desc.tFilter = pDesc->tFilter;
-		//Desc.fStepOffset = 0.f;
-		//Desc.fSlopeLimit = 1.f;	
 		if (FAILED(AddComponentFromProto(
 			ES_EngineProtoMajorType::PHYSX, ES_EngineProtoPhysXComponent::Prototype_Component_ComPxCharacterController,
 			"ComPxCharacterController", &Desc, &m_pComCharacterController)))
@@ -195,7 +171,6 @@ void CDebugPlayer::Update(E::_float fTimeDelta)
 
 void CDebugPlayer::LateUpdate(E::_float fTimeDelta)
 {
-	//m_pComPhysX->UpdateSyncedDataToTransform(m_pComTransform);
 	GetTransform().Update();
 
 	// 플레이어 Transform을 먼저 확정한 뒤 같은 프레임의 카메라 View를 갱신한다.

@@ -90,7 +90,6 @@ void CPlayer_RevelioSkill_State::Update(CStateMachine* pStateMachine,_float)
 		if (m_fAnimationRatio >= REVEAL_START_RATIO)
 		{
 			m_ePhase = PHASE::REVEAL;
-			// TODO: 탐색 범위 판정 및 오브젝트 강조 연출 호출
 		}
 		break;
 

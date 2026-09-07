@@ -147,7 +147,7 @@ void CPlayer::UpdateGUI()
 			m_pModelAnimator->GetUpperLayerWeight(),
 			m_pModelAnimator->GetPlay() ? "Playing" : "Paused");
 	}
-	if (ImGui::CollapsingHeader("[KMS] Lumos Attach Debug", ImGuiTreeNodeFlags_DefaultOpen))
+	if (ImGui::CollapsingHeader("Lumos Attach Debug", ImGuiTreeNodeFlags_DefaultOpen))
 	{
 		ImGui::Text("Lumos: %s", m_bLumosActive ? "ON" : "OFF");
 		ImGui::DragFloat3(
@@ -243,7 +243,7 @@ HRESULT CPlayer::InitializePrototype(void* pArg)
 		return E_FAIL;
 	}
 	m_pResPixelShader = CGameInstance::Get().GetResourceFirst<CResPixelShader>(TAG_RES_GRP_PERMANENT_SHADER, "PS_TestModelAnim");
-	if (FAILED(m_pResPixelShader->Load()))
+	if (!m_pResPixelShader || FAILED(m_pResPixelShader->Load()))
 	{
 		return E_FAIL;
 	}
@@ -310,7 +310,7 @@ HRESULT CPlayer::Initialize(void* pArg)
 			return E_FAIL;
 		};
 
-		// TestModel은 생성 직후부터 CPU pose + VS skinning 경로를 사용한다.
+		// 플레이어는 CPU에서 포즈를 계산하고 정점 셰이더에서 스키닝한다.
 		m_pModelAnimator->SetEvaluationMode(CComAnimator::EVALUATION_MODE::CPU_GPU);
 		if (!m_pModelAnimator->Set_UpperBodyRootBone("RightArm", 1))
 		{
@@ -366,7 +366,7 @@ HRESULT CPlayer::Initialize(void* pArg)
 		}
 
 		if (!m_pComFootIK->BindModel(*m_pComModelInstance))
-			DEBUG_LOG("[PlayerFootIK] One or more configured leg bones were not found.\n");
+			DEBUG_LOG("[PlayerFootIK] 설정한 다리 본을 찾지 못했습니다.\n");
 	}
 
 	{
@@ -637,7 +637,7 @@ HRESULT CPlayer::Initialize(void* pArg)
 		{
 			return E_FAIL;
 		}
-	}//Spine1
+	}
 
 	// 초기 State가 재생할 애니메이션을 선택한 뒤 0초 포즈를 만든다.
 	// 이 포즈로 키네마틱 랙돌을 첫 PhysX 스텝 전부터 본에 맞춘다.
@@ -732,7 +732,7 @@ HRESULT CPlayer::Initialize(void* pArg)
 #pragma region RAGDOLL
 HRESULT CPlayer::InitializeRagdoll()
 {
-	// [LSY] 플레이어별 런타임 상태를 공유하지 않도록 Clone 초기화 단계에서 새로 생성한다.
+	// 플레이어마다 독립적인 랙돌 상태를 사용한다.
 	m_pRagdollController = CPlayerRagdollController::Create(*this);
 	return m_pRagdollController ? S_OK : E_FAIL;
 }
@@ -829,7 +829,7 @@ void CPlayer::PriorityUpdate(E::_float fTimeDelta)
 	if (m_fParryCounterRemainTime <= 0.f)
 		m_bStupefyCounterRequested = false;
 
-	// [LSY] 랙돌 전환 중에는 입력과 상태 머신이 새로운 이동 명령을 만들지 않게 한다.
+	// 랙돌 전환 중에는 입력과 상태 머신이 새로운 이동 명령을 만들지 않게 한다.
 	if (m_pRagdollController)
 	{
 		if (m_pRagdollController->PrePriorityUpdate())
@@ -1063,20 +1063,7 @@ void CPlayer::PriorityUpdate(E::_float fTimeDelta)
 
 	if (CGameInstance::Get().KeyPressing(DIK_LSHIFT) && CGameInstance::Get().KeyDown(DIK_R))
 	{
-		//m_pComMoveIntent->RequestWarp({ -6.f, -215.f, 156.f });
 		m_pComMoveIntent->RequestWarp(m_vInitialPosition);
-	}
-	if (CGameInstance::Get().KeyDown(DIK_HOME)) {
-		E::CGameInstance::Get().GetSoundManager()->Play2D("./Resources/SampleClient/Sound/NPC/StupidCat.mp3", SOUND_PLAY_DESC{
-				.sBusID = SOUND_BUS::SFX,
-				.fVolume = 1.f,
-				.fPitch = 1.f,
-				.iPriority = 64,
-				.bLoop = false
-			});
-	}
-	{
-		//m_pComMoveIntent->RequestWarp({ -6.f, -215.f, 156.f });
 	}
 	if (m_pStateMachine &&m_pComCharacterMotor &&m_pStateMachine->GetCurrentState() == PLAYER_STATE::LOCOMOTION &&m_pComCharacterMotor->IsGrounded() &&CGameInstance::Get().KeyDown(DIK_SPACE))
 	{
@@ -1148,7 +1135,7 @@ void CPlayer::PriorityUpdate(E::_float fTimeDelta)
 		std::vector<PX_OVERLAP_RESULT> results{};
 		auto* pPhysXManager = CGameInstance::Get().GetPhysXManager();
 
-		// [LSY] 몬스터 검색량은 기존대로 유지하고 아씨오 공만 더 넓은 범위에서 찾는다.
+		// 몬스터 검색량은 유지하고 아씨오 공만 더 넓은 범위에서 찾는다.
 		const auto AppendTargets = [&](const _float fRadius,
 			const uint32_t iQueryMask, const uint32_t iMaxHits)
 		{
@@ -1228,26 +1215,20 @@ void CPlayer::PriorityUpdate(E::_float fTimeDelta)
 				}
 			}
 		}
-		else
-		{
-			//m_hPrevAutoTarget = m_hAutoTarget;
-			//m_hAutoTarget = CHandle{};
-			
-		}
 	}
 	else {
 		auto* pUIController = CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_UIHandle);
 		CGameObject* pTarget = CGameInstance::Get().GetGameObjectByHandle(m_hAutoTarget);
 		if (pTarget && !IsPlayerLockOnTargetCandidate(pTarget, GetHandle()))
 		{
-			// [LSY] 외곽선은 보이지만 경기 규칙상 당길 수 없는 공이
+			// 외곽선은 보이지만 경기 규칙상 당길 수 없는 공이
 			// 이전 Target으로 남아 미들클릭을 조용히 막지 않게 한다.
 			m_hPrevAutoTarget = m_hAutoTarget;
 			m_hAutoTarget = CHandle{};
 			m_bDistanceUI = false;
 			pTarget = nullptr;
 		}
-		//  그냥 일상시 타깃 감지
+		// 일반 상태의 자동 타깃 탐색
 		if (!pTarget) {
 			auto ori = m_pComTransform->GetPosition();
 		
@@ -1284,7 +1265,7 @@ void CPlayer::PriorityUpdate(E::_float fTimeDelta)
 			_bool bTargetStillInRange = false;
 			if (auto* pBall = Engine::Cast<CAccioBall>(pTarget))
 			{
-				// [LSY] 이미 알고 있는 공 하나의 거리 확인에 매 프레임 넓은
+				// 이미 알고 있는 공 하나의 거리 확인에 매 프레임 넓은
 				// WORLD_DYNAMIC Overlap을 반복하지 않고 실제 PhysX 중심을 사용한다.
 				_float3 vBallPosition = pBall->GetTransform().GetPosition();
 				if (pBall->GetRigidBody())
@@ -1377,7 +1358,7 @@ void CPlayer::PriorityUpdate(E::_float fTimeDelta)
 		CGameInstance::Get().Apply_OutlineEffect(std::nullopt);
 	}
 
-	// [LSY] 공 아씨오도 상태 머신을 통해 시작한다. 이후 애니메이션과 연출은
+	// 공 아씨오도 상태 머신을 통해 시작한다. 이후 애니메이션과 연출은
 	// CPlayer_AccioSkill_State가, 고정 물리 힘은 CAccioBall이 담당한다.
 	auto* pAccioBall = CGameInstance::Get().
 		GetGameObjectByHandleT<CAccioBall>(m_hAutoTarget);
@@ -1393,7 +1374,7 @@ void CPlayer::PriorityUpdate(E::_float fTimeDelta)
 	{
 		if (m_pStateMachine->GetCurrentState() == PLAYER_STATE::ACCIO_SKILL)
 		{
-			// [LSY] 같은 아씨오 상태의 해제 연출 때문에 거절되는 재입력만 보존한다.
+			// 같은 아씨오 상태의 해제 연출 때문에 거절되는 재입력만 보존한다.
 			m_hPendingObjectAccioTarget = m_hAutoTarget;
 		}
 		else
@@ -1420,7 +1401,7 @@ void CPlayer::PriorityUpdate(E::_float fTimeDelta)
 		}
 		else if (eCurrentState != PLAYER_STATE::ACCIO_SKILL)
 		{
-			// [LSY] 피격 등 다른 상태로 끊긴 입력은 나중에 자동 발동하지 않는다.
+			// 피격 등 다른 상태로 끊긴 입력은 나중에 자동 발동하지 않는다.
 			m_hPendingObjectAccioTarget = CHandle{};
 		}
 	}
@@ -1499,14 +1480,16 @@ void CPlayer::PriorityUpdate(E::_float fTimeDelta)
 	UpdateAncientMagicActiveButtons();
 	UpdateSkillSlotCooldowns(fTimeDelta);
 
+#ifdef _DEBUG
 	if (m_pStateMachine && CGameInstance::Get().KeyDown(DIK_9))
 	{
-		// Avada Kedavra debug shortcut: bypass slot assignment, unlock, and cooldown checks.
+		// 아바다 케다브라 즉시 시전 확인용 입력
 		m_pStateMachine->RequestState(PLAYER_STATE::AVADA_KEDAVRA_SKILL);
 	}
 
 	if (m_pStateMachine && CGameInstance::Get().KeyDown(DIK_0))
 		RequestAvadaFacialPreview();
+#endif
 
 	if (!m_bFlyRequested) {
 		uint32_t iRequestedSkillSlot{};
@@ -1542,10 +1525,10 @@ void CPlayer::PriorityUpdate(E::_float fTimeDelta)
 	
 
 
+#ifdef _DEBUG
 	if (m_pStateMachine && CGameInstance::Get().KeyDown(DIK_H))
 	{
-		// Protego HIT debug: sample the entire sphere uniformly so front, side,
-		// back, top, and bottom visibility can all be checked with repeated hits.
+		// 보호막 전 방향 피격 연출 확인용 입력
 		const _float fZ = Randf(-1.f, 1.f);
 		const _float fAzimuth = Randf(0.f, XM_2PI);
 		const _float fPlanarRadius = sqrtf(std::max(0.f, 1.f - fZ * fZ));
@@ -1562,12 +1545,9 @@ void CPlayer::PriorityUpdate(E::_float fTimeDelta)
 		vHitPosition.z += vRandomDirection.z * 2.48f;
 		OnQueryHit(20, vHitPosition);
 	}
-
-#ifdef _DEBUG
 	if (m_pStateMachine && CGameInstance::Get().KeyDown(DIK_K))
 	{
-		// Knockdown debug: treat a point in front of the player as the attacker.
-		// RequestKnockdown does not change HP, so the full sequence can be tested repeatedly.
+		// 넉다운 연출 확인용 입력
 		_vector vAttackPosition = GetTransform().GetState(STATE::POSITION);
 		_vector vLook = XMVectorSetY(GetTransform().GetState(STATE::LOOK), 0.f);
 		if (XMVectorGetX(XMVector3LengthSq(vLook)) > FLT_EPSILON)
@@ -1597,7 +1577,7 @@ void CPlayer::InitializeSkillSlotUI()
 		return;
 	}
 
-	// 테스트용 코드 나중에 실제 프로토타입 시연회 때는 지워야 함 ---------------------------------------
+	// 레벨별 기본 스킬 슬롯 구성
 	uint32_t level = E::CGameInstance::Get().GetCurrentLevelID();
 
 	if (level == ETOUI(LEVEL::CHARLES_ROOKWOOD))
@@ -1789,8 +1769,6 @@ void CPlayer::SetLumosActive(_bool bActive)
 		return;
 	}
 
-	// The glow is created in UpdateAttachedEffects() after animation finishes,
-	// using the exact same finalized spawn matrix as player projectiles.
 }
 
 void CPlayer::UpdateLumosLight()
@@ -1872,9 +1850,7 @@ void CPlayer::UpdateLumosHoldAnimation()
 		return;
 	}
 
-	// The Lumos state returns to locomotion immediately. Once its one-shot
-	// raise animation finishes, keep only the right arm in the looping hold
-	// pose so movement, turning, and jumping continue underneath it.
+	// 지팡이를 든 뒤에는 오른팔 자세만 반복해 하체 이동을 계속 갱신한다.
 	PlayUpperBodyAnimation(
 		m_iLumosHoldAnimation, "RightArm", 1, true, 0.18f);
 }
@@ -1909,7 +1885,7 @@ void CPlayer::FixedUpdate(_float fTimeDelta)
 	m_fFootstepSoundCooldown =
 		std::max(0.f, m_fFootstepSoundCooldown - fTimeDelta);
 
-	// [LSY] 랙돌 전환 중에는 CCT와 캐릭터 모터의 일반 물리 갱신을 중단한다.
+	// 랙돌 전환 중에는 CCT와 캐릭터 모터의 물리 갱신을 중단한다.
 	if (m_pRagdollController)
 	{
 		if (m_pRagdollController->PreFixedUpdate())
@@ -2006,18 +1982,11 @@ void CPlayer::FixedUpdate(_float fTimeDelta)
 
 	if (m_pRagdollController)
 		m_pRagdollController->PostFixedUpdate();
-
-#ifdef _DEBUG
-	UpdateStandingGameObjectDebugLog();
-#endif
-
 }
 
 void CPlayer::SetDialoguePose(const _float3& vPosition, const _float3& vLookAt)
 {
-	// Warp through the motor so vPosition is treated as the GameObject origin.
-	// Setting the CCT center directly here makes the next FixedUpdate subtract
-	// the controller center offset and shifts the player vertically.
+	// 전달받은 위치를 게임 오브젝트 원점으로 적용하도록 모터를 통해 이동한다.
 	if (m_pComMoveIntent)
 		m_pComMoveIntent->RequestWarp(vPosition);
 
@@ -2115,46 +2084,6 @@ void CPlayer::ApplyGroundFollow(_float fFixedTimeDelta)
 	tSweepDesc.tFilter.bQueryStatic = true;
 	tSweepDesc.tFilter.bQueryDynamic = true;
 	tSweepDesc.tFilter.bIncludeTrigger = false;
-//
-//#ifdef _DEBUG
-//	if (auto* pDebugLine = CGameInstance::Get().GetDbgLineRender())
-//	{
-//		const _float4 vPreviousColor = pDebugLine->GetColor();
-//		const DBG_LINE_DEPTH_MODE ePreviousDepthMode =
-//			pDebugLine->GetDepthMode();
-//
-//		const _float3 vSweepStart = tSweepDesc.tPose.vPosition;
-//		const _float3 vSweepEnd{
-//			vSweepStart.x,
-//			vSweepStart.y - tSweepDesc.fMaxDistance,
-//			vSweepStart.z
-//		};
-//
-//		pDebugLine->SetDepthTest(false);
-//
-//		// 노란 구: Sweep 시작 위치
-//		pDebugLine->SetColor({ 1.f, 1.f, 0.f, 1.f });
-//		pDebugLine->AddSphere(
-//			m_fGroundFollowProbeRadius,
-//			XMMatrixTranslation(
-//				vSweepStart.x,
-//				vSweepStart.y,
-//				vSweepStart.z));
-//
-//		// 하늘색 구: 충돌이 없을 때의 Sweep 종료 위치
-//		pDebugLine->SetColor({ 0.f, 1.f, 1.f, 1.f });
-//		pDebugLine->AddSphere(
-//			m_fGroundFollowProbeRadius,
-//			XMMatrixTranslation(
-//				vSweepEnd.x,
-//				vSweepEnd.y,
-//				vSweepEnd.z));
-//		pDebugLine->AddLine(vSweepStart, vSweepEnd);
-//
-//		pDebugLine->SetColor(vPreviousColor);
-//		pDebugLine->SetDepthMode(ePreviousDepthMode);
-//	}
-//#endif
 
 	// 이동 경로를 여러 구간으로 나눠 검사한다. 끝점 한 곳만 검사하면 좁은 턱이나
 	// 급경사를 건너뛸 수 있으므로 각 샘플의 노멀과 인접 높이 차를 모두 확인한다.
@@ -2234,44 +2163,6 @@ void CPlayer::ApplyGroundFollow(_float fFixedTimeDelta)
 			{ 0.f, fCorrection, 0.f });
 	}
 }
-
-#ifdef _DEBUG
-void CPlayer::UpdateStandingGameObjectDebugLog()
-{
-	const std::optional<CHandle> hStandingGameObject =
-		m_pComCharacterController->GetStandingGameObjectHandle();
-
-	if (hStandingGameObject != m_hDebugStandingGameObject)
-	{
-		if (hStandingGameObject)
-		{
-			if (const auto* pStandingGameObject =
-				CGameInstance::Get().GetGameObjectByHandle(*hStandingGameObject))
-			{
-				std::string sLog = "[CPlayer][CCT] Standing On: ";
-				const std::string_view sObjectTag = pStandingGameObject->GetObjectTag();
-				sLog.append(sObjectTag.data(), sObjectTag.size());
-				sLog += " (Handle Index: ";
-				sLog += std::to_string(hStandingGameObject->GetIndex());
-				sLog += ", Generation: ";
-				sLog += std::to_string(hStandingGameObject->GetGeneration());
-				sLog += ")\n";
-				//DEBUG_LOG_STR(sLog);
-			}
-			else
-			{
-				//DEBUG_LOG("[CPlayer][CCT] Standing handle is no longer valid.\n");
-			}
-		}
-		else
-		{
-			//DEBUG_LOG("[CPlayer][CCT] Standing On: None\n");
-		}
-
-		m_hDebugStandingGameObject = hStandingGameObject;
-	}
-}
-#endif
 
 void CPlayer::ApplyAttackForwardMovement(_float fSpeed, _float fTimeDelta)
 {
@@ -2392,7 +2283,6 @@ void CPlayer::Update(E::_float fTimeDelta)
 		++iter;
 	}
 
-	//const _bool bRagdollActiveAtUpdateStart = IsRagdollActive();
 	if (!IsRagdollActive() &&
 		m_pComModelInstance->GetModel()->GetAnimations().size() != 0) {
 
@@ -2488,8 +2378,8 @@ void CPlayer::Update(E::_float fTimeDelta)
 			vRootMotionWorldDisplacement);
 	}
 
-	// [LSY] FixedUpdate에서 변경된 CCT 위치와 Update에서 적용한 회전을
-	// [LSY] 최신 World 행렬에 반영한 뒤 랙돌 포즈를 교환한다.
+	// FixedUpdate에서 변경된 CCT 위치와 Update에서 적용한 회전을
+	// 최신 월드 행렬에 반영한 뒤 랙돌 포즈를 교환한다.
 	GetTransform().Update();
 
 	if (m_pRagdollController)
@@ -2588,8 +2478,7 @@ void CPlayer::UpdateWiggenweldPotion()
 	if (m_pComCharacterMotor)
 		vPlayerVelocity = m_pComCharacterMotor->GetVelocity();
 
-	// Inherit the player's horizontal motion and let the bottle leave the hand
-	// with a small forward/downward velocity instead of applying a sudden impulse.
+	// 플레이어의 수평 속도를 이어받아 포션이 손에서 자연스럽게 떨어지게 한다.
 	const _float3 vReleaseVelocity{
 		vPlayerVelocity.x + vLook.x * 0.65f,
 		std::min(vPlayerVelocity.y, 0.f) - 0.75f,
@@ -2613,7 +2502,6 @@ void CPlayer::LateUpdate(E::_float fTimeDelta)
 		m_pStateMachine->LateUpdate(fTimeDelta);
 
 
-	//m_pComPhysX->UpdateSyncedDataToTransform(m_pComTransform);
 	GetTransform().Update();
 
 	// 플레이어 Transform을 먼저 확정한 뒤 같은 프레임의 카메라 View를 갱신한다.
@@ -2622,26 +2510,6 @@ void CPlayer::LateUpdate(E::_float fTimeDelta)
 	if (auto* pCamera = Cast<CPlayerThirdPersonCamera>(CGameInstance::Get().GetActiveCamera("PlayerCamera")))
 	{
 		pCamera->UpdateFollow(CGameInstance::Get().GetUnscaledDelta());
-	}
-
-	// PhysX render buffer와 무관하게 현재 게임오브젝트 Transform을 즉시 시각화한다.
-	if(false)
-	if (auto* pDbgLineRender = CGameInstance::Get().GetDbgLineRender())
-	{
-		const auto vPreviousColor = pDbgLineRender->GetColor();
-		const auto ePreviousDepthMode = pDbgLineRender->GetDepthMode();
-		const _float3 vPosition = GetTransform().GetPosition();
-
-		pDbgLineRender->SetColor({ 1.f, 1.f, 1.f, 1.f });
-		pDbgLineRender->SetDepthTest(true);
-		pDbgLineRender->AddCapsule(
-			0.5f,
-			1.f,
-			XMMatrixTranslation(vPosition.x, vPosition.y, vPosition.z));
-		pDbgLineRender->AddCross(vPosition, 0.15f);
-
-		pDbgLineRender->SetColor(vPreviousColor);
-		pDbgLineRender->SetDepthMode(ePreviousDepthMode);
 	}
 
 	UpdateAttachedEffects();
@@ -2666,8 +2534,7 @@ void CPlayer::LateUpdate(E::_float fTimeDelta)
 
 void CPlayer::UpdateAttachedEffects()
 {
-	// Bone matrices are finalized by the animator before this LateUpdate path.
-	// Updating Lumos here prevents the wand-tip glow from trailing by one frame.
+	// 본 행렬이 확정된 뒤 루모스를 갱신해 지팡이 끝을 한 프레임 늦게 따라가지 않게 한다.
 	UpdateLumosLight();
 
 	if (m_iDashBodyEffectID != INVALID_EFFECT_INSTANCE_ID)
@@ -2708,7 +2575,7 @@ void CPlayer::UpdateAttachedEffects()
 	}
 }		
 
-// CPU + GPU 버전
+// CPU 포즈 계산 및 GPU 스키닝
 HRESULT CPlayer::Render_Instanced(ID3D11DeviceContext* pContext, const E::RENDER_CTX& ctx, const E::MODEL_INSTANCE_BATCH& Batch)
 {
 	if (m_bRenderInfluence)
@@ -2948,7 +2815,7 @@ HRESULT CPlayer::Hit_Player_HurtBox(CGameObject* pAttacker, const PX_ON_COLLISIO
 			", ContactCount=" +
 			std::to_string(info.iContactCount) + "\n");
 
-		// TODO: 공격자의 데미지, 넉백, 속성 정보를 받아 HP에 반영한다.
+		// 현재 충돌 이벤트에서 전달되는 피해량을 HP에 반영한다.
 		// vHitPosition과 vHitNormal은 피격 이펙트/넉백 방향에 사용할 수 있다.
 		(void)vHitPosition;
 		(void)vHitNormal;
@@ -3231,8 +3098,7 @@ void CPlayer::TriggerProtegoHit(
 	const _vector vBaseRight = XMVector3Normalize(XMVector3Cross(vReferenceUp, vNormal));
 	const _vector vBaseUp = XMVector3Normalize(XMVector3Cross(vNormal, vBaseRight));
 
-	// Rotate every impact around its surface normal. This keeps an asymmetric
-	// burst texture from appearing in exactly the same orientation every time.
+	// 비대칭 충돌 무늬가 반복되지 않도록 표면 노멀 축으로 회전시킨다.
 	static uint32_t s_iProtegoHitSequence = 0;
 	const _float fSurfaceRotation =
 		static_cast<_float>((s_iProtegoHitSequence++ * 137u) % 360u) * XM_PI / 180.f;
@@ -3795,7 +3661,7 @@ void CPlayer::OnCCTShapeHit(const PX_CCT_HIT_DATA& tHit)
 	if (!pDoor->ApplyCCTPush(tHit))
 		return;
 
-	// [LSY] CCT 콜백에서 애니메이션을 매번 재생하지 않는다. 접촉만 갱신하고
+	// CCT 콜백에서 애니메이션을 매번 재생하지 않는다. 접촉만 갱신하고
 	// 상태 전환은 다음 PriorityUpdate에서 한 번 처리한다.
 	m_fDoorPushContactRemainTime = DOOR_PUSH_CONTACT_GRACE_TIME;
 	if (m_pStateMachine &&
@@ -3810,7 +3676,7 @@ PX_CCT_BEHAVIOR CPlayer::GetCCTShapeBehavior(
 {
 	if (pGameObject && pGameObject->Is<CPhysicsDoor>())
 	{
-		// [LSY] 문은 이동 발판이 아니며, 회전 중 캡슐 아래로 파고들어
+		// 문은 이동 발판이 아니며, 회전 중 캡슐 아래로 파고들어
 		// 발생하는 비의도성 상승 및 입력에 없던 측면 이동을 허용하지 않는다.
 		return static_cast<PX_CCT_BEHAVIOR>(
 			static_cast<uint8_t>(PX_CCT_BEHAVIOR::PREVENT_UPWARD_PROJECTION) |
@@ -3908,7 +3774,6 @@ void CPlayer::PlayFootstepSound(PLAYER_COLLISIONS eFoot)
 		m_fFootstepSoundCooldown = 0.12f;
 }
 
-/*----------- 광윤 추가 -----------*/
 bool CPlayer::GetShadowBounds(BoundingBox& OutBounds) const
 {
 	if (nullptr == m_pComCharacterController)	return false;
@@ -3919,8 +3784,6 @@ bool CPlayer::GetShadowBounds(BoundingBox& OutBounds) const
 
 	return true;
 }
-/*---------------------------------*/
-
 void CPlayer::DelayFinish(_float fTimeDelta)
 {
 	
@@ -3929,7 +3792,7 @@ void CPlayer::DelayFinish(_float fTimeDelta)
 		m_fDelayTime += fTimeDelta;
 		if (m_fDelayTime >= 3.18f )
 		{
-			//[LSY] 3.18초 후에 게임 종료 처리
+			// 사망 연출 재생 후 게임을 종료한다.
 			m_fDelayTime = -1.f;
 			auto* pUIController = CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_UIHandle);
 

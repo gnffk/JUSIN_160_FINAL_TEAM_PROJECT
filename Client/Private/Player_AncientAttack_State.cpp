@@ -629,12 +629,6 @@ void CPlayer_AncientAttack_State::Update(CStateMachine* pStateMachine, _float fT
 				pMonster->Check_Table(PLAYER_SKILL_TYPE::ANCIENT_LIGHTNING);
 			m_bOnceLastLightning = true;
 		
-			//CGameInstance::Get().EventPublish(FRequestPlayerCameraShake
-			//	{
-			//	   1.f, // 강도 0 ~ 1
-			//	   1.f, // 지속시간
-			//	   15.f, // 초당 진동횟수
-			//	});
 		}
 		
 		break;

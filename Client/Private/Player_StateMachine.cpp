@@ -16,6 +16,7 @@ HRESULT CPlayer_StateMachine::Initialize(void* pArg)
 
 	m_eCurrentState = PLAYER_STATE::NONE;
 	m_eRequestedState = PLAYER_STATE::NONE;
+	m_RegisteredStateIDs.clear();
 
 	return S_OK;
 }

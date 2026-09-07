@@ -44,10 +44,8 @@ public:
 	void LateUpdate(E::_float fTimeDelta) override;
 	HRESULT Render(ID3D11DeviceContext* pContext, const E::RENDER_CTX& ctx) override;
 
-	/*----------- 광윤 추가 -----------*/
 	HRESULT Render_Shadow(ID3D11DeviceContext* pContext, const E::RENDER_CTX& ctx) override;
 	bool GetShadowBounds(BoundingBox& OutBounds) const override;
-	/*---------------------------------*/
 
 private:
 	void					Weapon_Throw(_float fTimeDelta);
@@ -55,7 +53,7 @@ private:
 	HRESULT					RefreshModelBones();
 private:
 	CComModelInstance* m_pComModelInstance{};
-	// nonAnim
+	// 비애니메이션 렌더링 리소스
 	SPtr<CResPixelShader> m_pResPixelNonAnimShader{};
 	SPtr<CResVertexShader> m_pResVertexNonAnimShader{};
 

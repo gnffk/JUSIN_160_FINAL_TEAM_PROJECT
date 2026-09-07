@@ -380,7 +380,7 @@ void CPlayer_Bombarda_Bullet::FinishAt(
 	UpdateProjectileEffect();
 	StopFlightSound();
 	StopProjectileEffect();
-	// [LSY] 피격 데미지나 상태 이상은 이 지점에서 Hit 결과를 이용해 추가한다.
+	// 피격 데미지나 상태 이상은 이 지점에서 Hit 결과를 이용해 추가한다.
 	PlayImpactEffect(vImpactPosition, vImpactNormal);
 	SetPendingDestroy();
 }
@@ -577,7 +577,7 @@ void CPlayer_Bombarda_Bullet::PlayImpactEffect(
 		.fDuration = 0.16f,
 		.fFrequency = 24.f });
 
-	// [LSY] 불릿 제거 이후에도 폭발 저역과 잔향이 끝까지 재생되도록 매니저에서 직접 재생한다.
+	// 불릿 제거 이후에도 폭발 저역과 잔향이 끝까지 재생되도록 매니저에서 직접 재생한다.
 	PlayImpactSounds(vPosition);
 
 	if (m_sImpactEffectName.empty())

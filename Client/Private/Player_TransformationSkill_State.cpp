@@ -25,7 +25,7 @@ void CPlayer_TransformationSkill_State::Enter(CStateMachine* pStateMachine)
 	}
 	m_hTransformationTarget = pPlayer->GetTargetHandle();
 
-	// [TRANSFORMATION_ENTER] 시전 시작 시 이동 입력을 잠그고 타깃 방향 회전만 허용한다.
+	// 시전 시작 시 이동 입력을 잠그고 타깃 방향 회전만 허용한다.
 	// 완드 발광, 캐스팅 사운드처럼 즉시 시작할 연출은 이 아래에 연결한다.
 	SetSkillControl(*pPlayer, true, false, true, true);
 	pPlayer->SetCurrentMoveSpeed(0.f);
@@ -89,12 +89,12 @@ void CPlayer_TransformationSkill_State::Update(CStateMachine* pStateMachine, _fl
 
 			CGameInstance::Get().SetEffectWorldMatrix(m_iEffectID, followWorld);
 		}
-		// [TRANSFORMATION_CAST_BEGIN]
+		// 변신 시전 시작
 		// 캐릭터가 주문을 준비하는 구간이다. 손/완드 차징 이펙트와 시전음을 연결한다.
 		// 타깃 변신 판정은 아직 수행하지 않는다.
 		if (m_fAnimationRatio >= RELEASE_RATIO)
 		{
-			// [TRANSFORMATION_RELEASE_CUE]
+			// 변신 적용 시점
 			// 주문이 실제로 방출되는 프레임이다. 완드 발사와 타깃 피격
 			// 이펙트를 시작하고, 실제 교체는 이펙트 중간 Cue까지 지연한다.
 
@@ -130,7 +130,7 @@ void CPlayer_TransformationSkill_State::Update(CStateMachine* pStateMachine, _fl
 		break;
 
 	case PHASE::RELEASE:
-		// [TRANSFORMATION_RELEASE]
+		// 변신 적용
 		// 변신 연출의 중간 Cue에서 몬스터를 완성된 오크통으로 교체한다.
 		// 파괴/파편 생성은 이후 던지기 스킬의 충돌 처리에서 별도로 호출한다.
 		m_fTransformationElapsed += std::max(fTimeDelta, 0.f);
@@ -142,19 +142,19 @@ void CPlayer_TransformationSkill_State::Update(CStateMachine* pStateMachine, _fl
 
 		if (m_bTransformationResolved && m_fAnimationRatio >= RECOVERY_RATIO)
 		{
-			// [TRANSFORMATION_RECOVERY_CUE]
+			// 후속 동작 시작 시점
 			// 주문 방출이 끝나고 후딜로 넘어가는 시점이다.
 			m_ePhase = PHASE::RECOVERY;
 		}
 		break;
 
 	case PHASE::RECOVERY:
-		// [TRANSFORMATION_RECOVERY]
+		// 후속 동작
 		// 후딜 구간이다. 캔슬 입력이나 다음 행동 허용이 필요하면 여기에서 처리한다.
 		// 현재는 지정 비율 또는 애니메이션 종료까지 조작 잠금을 유지한다.
 		if (m_fAnimationRatio >= RECOVERY_EXIT_RATIO || pAnimator->GetFinish())
 		{
-			// [TRANSFORMATION_EXIT_CUE] 이동 상태로 복귀해 일반 조작을 다시 허용한다.
+			// 이동 상태로 복귀해 일반 조작을 다시 허용한다.
 			RequestLocomotion(pStateMachine);
 		}
 		break;
@@ -165,7 +165,7 @@ void CPlayer_TransformationSkill_State::Exit(CStateMachine* pStateMachine)
 {
 	if (auto* pPlayer = GetPlayer(pStateMachine))
 	{
-		// [TRANSFORMATION_EXIT] 남아 있는 캐스팅 연출 정리도 이 위치에 연결한다.
+		// 남아 있는 시전 연출을 정리한다.
 		ResetSkillControl(*pPlayer);
 	}
 

@@ -63,9 +63,7 @@ void CPlayer_AccioSkill_State::Enter(CStateMachine* pStateMachine)
 	SetSkillControl(*pPlayer, true, true, false);
 	pPlayer->SetCurrentMoveSpeed(0.f);
 	pPlayer->SetCurrentSkill(PLAYER_SKILL_TYPE::ACCIO);
-	//if (auto pMonster = CGameInstance::Get().GetGameObjectByHandleT<CMonster>(pPlayer->GetTargetHandle()))
-	//	pMonster->Check_Table(PLAYER_SKILL_TYPE::ACCIO);
-	TryApplySkillToTarget(*pPlayer, PLAYER_SKILL_TYPE::ACCIO); //창준 변경
+	TryApplySkillToTarget(*pPlayer, PLAYER_SKILL_TYPE::ACCIO);
 	m_ePhase = PHASE::CAST;
 	m_fAnimationRatio = 0.f;
 	m_bPulling = true;
@@ -80,7 +78,7 @@ _bool CPlayer_AccioSkill_State::EnterObjectAccio(
 		return false;
 	}
 
-	// [LSY] 공을 당기는 동안에도 이동은 허용한다. 물리 힘은 공의 FixedUpdate가
+	// 공을 당기는 동안에도 이동은 허용한다. 물리 힘은 공의 FixedUpdate가
 	// 컨트롤러 Handle을 따라 계산하므로 상태는 소유권과 연출만 관리한다.
 	SetSkillControl(player, false, false, false, false);
 	player.SetCurrentSkill(PLAYER_SKILL_TYPE::ACCIO);
@@ -99,7 +97,6 @@ void CPlayer_AccioSkill_State::CacheAnimationIndices(const CPlayer& player)
 		return;
 
 
-	//m_AccioCast_Animation = FindAnimationIndex( player, "AN_ProfessorSharp_MasterRig_Hu_BM_RF_Cast_Casual_Fwd_Accio_anm.bin");
 	m_AccioCast_Animation = FindAnimationIndex( player, "AN_ProfessorSharp_MasterRig_Hu_Cmbt_Atk_Cast_AccioPull_anm.bin");
 	m_AccioEnd_Animation = FindAnimationIndex( player, "AN_ProfessorSharp_MasterRig_Hu_Cmbt_Atk_Cast_AccioPull_anm.bin");
 	m_AttackFail_Animation = FindAnimationIndex(player, "AN_ProfessorSharp_MasterRig_Hu_Cmbt_LF_Atk_Heavy_Fail_anm.bin");
@@ -150,11 +147,6 @@ void CPlayer_AccioSkill_State::Update(CStateMachine* pStateMachine, _float delta
 				_vector weaPonPos = XMVectorSet(spawnWorld._41, spawnWorld._42, spawnWorld._43, spawnWorld._44);
 				CGameInstance::Get().Set_ChromaticRingOpacity(0.2f);
 				CGameInstance::Get().Render_ChromaticRing(weaPonPos, 0.5f, 100);
-				// 무기 발사 위치
-
-				//const _float4x4 spawnWorld = pWeapon->GetSpawnWorldMatrix();
-				//_vector weaPonPos = XMVectorSet(spawnWorld._41, spawnWorld._42, spawnWorld._43, spawnWorld._44);
-			
 				_vector monstervPos = XMVectorSetW(XMLoadFloat3(&pMonster->GetHurtBoxPosition()), 1.f);
 				m_iAccioEffectID = CGameInstance::Get().PlayEffect("Accio", spawnWorld, monstervPos,
 					[this](EFFECT_INSTANCE_ID effectId, EFFECT_FINISH_REASON reason)
@@ -172,24 +164,7 @@ void CPlayer_AccioSkill_State::Update(CStateMachine* pStateMachine, _float delta
 	case PHASE::ATTACK:
 	{
 		if (m_fAnimationRatio >= CAST_END_RATIO) {
-			//if (!TryApplySkillToTarget(*pPlayer, PLAYER_SKILL_TYPE::ACCIO))
-			//{
-			//	m_ePhase = PHASE::ATTACK_FAILED;
-			//	pAnimator->Play_Anim(m_AttackFail_Animation, false, 0.2f);
-			//	break;
-			//}
-		
 			// 끌어 오기 시작
-
-			auto* pWeapon = CGameInstance::Get().GetGameObjectByHandleT<CPlayer_Weapon>(pPlayer->GetWeaponHandle());
-
-			if (!pWeapon)
-				return;
-			//const _float4x4 spawnWorld = pWeapon->GetSpawnWorldMatrix();
-			//_vector weaPonPos = XMVectorSet(spawnWorld._41, spawnWorld._42, spawnWorld._43, spawnWorld._44);
-			//CGameInstance::Get().Render_ChromaticRing(weaPonPos, 0.5f, 100);
-
-			CGameInstance::Get().GetGameObjectByHandleT<CPlayer_Weapon>(pPlayer->GetWeaponHandle())->GetSpawnWorldMatrix();
 
 			m_ePhase = PHASE::PULL;
 			pAnimator->Play_Anim(m_AccioCast_Animation, false, 0.2f);
@@ -229,9 +204,6 @@ void CPlayer_AccioSkill_State::Update(CStateMachine* pStateMachine, _float delta
 				break;
 			}
 	
-			//_vector targetPos = XMVectorSetW(
-			//	XMLoadFloat3(&Target->GetHurtBoxPosition()), 1.f);
-		
 			_vector targetPos = XMVectorSetW(
 				XMLoadFloat3(&Target->GetTransform().GetPosition()), 1.f);
 			const _vector playerPos = pPlayer->GetTransform().GetState(STATE::POSITION);
@@ -350,7 +322,7 @@ void CPlayer_AccioSkill_State::UpdateObjectAnimation(
 			return;
 		}
 
-		// [LSY] 고정했던 당김 자세부터 남은 상체 애니메이션을 이어서 재생한다.
+		// 고정했던 당김 자세부터 남은 상체 애니메이션을 이어서 재생한다.
 		if (!m_bObjectAnimationReleasing)
 		{
 			pAnimator->SetUpperAnimationSpeed(1.f);

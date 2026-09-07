@@ -58,18 +58,10 @@ void CPlayer_DepulsoSkill_State::Enter(CStateMachine* pStateMachine)
 	CacheAnimationIndices(*pPlayer);
 	// Depulso 이동은 애니메이션 Root Motion이 아니라 아래의 조절 가능한
 	// 전방 이동 구간을 사용한다.
-	// The cast clips contain vertical root motion. Applying it to the CCT
-	// lifts the whole player during the spell; target approach is handled
-	// explicitly by ApplyDirectionalMovement below.
+	// 원본 클립의 수직 루트 모션은 제외하고 목표 접근 이동을 직접 적용한다.
 	SetSkillControl(*pPlayer, true, false, false);
 	pPlayer->SetCurrentMoveSpeed(0.f);
 	pPlayer->SetCurrentSkill(PLAYER_SKILL_TYPE::DEPULSO);
-	//if (auto pMonster = CGameInstance::Get().GetGameObjectByHandleT<CMonster>(pPlayer->GetTargetHandle()))
-	//{
-	//	pMonster->Check_Table(PLAYER_SKILL_TYPE::DEPULSO);
-	//
-	//}
-
 	m_ePhase = PHASE::CAST;
 	m_fAnimationRatio = 0.f;
 	m_fPreviousAnimationRatio = 0.f;
@@ -166,43 +158,16 @@ void CPlayer_DepulsoSkill_State::Update(CStateMachine* pStateMachine, _float fTi
 		}
 
 		if (m_fAnimationRatio >= CAST_END_RATIO) {
-	/*		if (!TryApplySkillToTarget(*pPlayer, PLAYER_SKILL_TYPE::DEPULSO))
-			{
-				m_ePhase = PHASE::ATTACK_FAILED;
-				pAnimator->Play_Anim(m_AttackFail_Animation, false, 0.2f);
-				break;
-			}*/
-
 			// 밀기 시작
 
 			if (auto pMonster = CGameInstance::Get().GetGameObjectByHandleT<CMonster>(pPlayer->GetTargetHandle()))
 			{
-				_vector monsterPos = XMVectorSet(pMonster->GetHurtBoxPosition().x, pMonster->GetHurtBoxPosition().y, pMonster->GetHurtBoxPosition().z, 1);
 				_float4x4 mat;
 				XMStoreFloat4x4(&mat, XMMatrixTranslation(pMonster->GetHurtBoxPosition().x, pMonster->GetHurtBoxPosition().y, pMonster->GetHurtBoxPosition().z));
 
 
 				CGameInstance::Get().PlayEffect("Depulso", mat);
-				TryApplySkillToTarget(*pPlayer, PLAYER_SKILL_TYPE::DEPULSO); //창준 변경
-
-			/*	_float3 camPos = CGameInstance::Get().GetActiveCamera()->GetTransform().GetPosition();
-				_vector vCamPos = XMVectorSet(camPos.x, camPos.y, camPos.z, 1);
-
-				_vector dirToCam = vCamPos - monsterPos;
-				dirToCam = XMVectorSetY(dirToCam, 0.f);
-				dirToCam = XMVector3Normalize(dirToCam);
-
-				float spawnOffset = 5.5f;
-				_vector spawnPos = monsterPos + dirToCam * spawnOffset;
-
-				float yaw = atan2f(XMVectorGetX(dirToCam), XMVectorGetZ(dirToCam));
-				_matrix effectMatrix = XMMatrixRotationY(yaw);
-				effectMatrix.r[3] = XMVectorSetW(spawnPos, 1.f);
-
-				_float4x4 storedMatrix;
-				XMStoreFloat4x4(&storedMatrix, effectMatrix);
-
-				CGameInstance::Get().PlayEffect("Depulso", storedMatrix);*/
+				TryApplySkillToTarget(*pPlayer, PLAYER_SKILL_TYPE::DEPULSO);
 			}
 			
 			m_ePhase = PHASE::PUSH;

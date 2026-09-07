@@ -97,7 +97,6 @@ void CModel_Instance_Manager::Add_Instance(CComModelInstance* pModelInstance,CCo
 	pBatch->InstanceObjectHandles.push_back(pBatch->ObjectHandle);
 	pBatch->CombinedBoneMatrices.push_back(pModelInstance->Get_CombinedBoneMatrices());
 
-	/*----------- 광윤 추가 -----------*/
 	std::optional<BoundingBox>	ShadowBounds;
 
 	if (CGameObject* pObject = pModelInstance->GetGameObject()) {
@@ -108,7 +107,6 @@ void CModel_Instance_Manager::Add_Instance(CComModelInstance* pModelInstance,CCo
 	}
 
 	pBatch->ShadowBounds.push_back(ShadowBounds);
-	/*---------------------------------*/
 
 	++m_iTotalInstanceCount;
 	if (!pBatch->bActiveThisFrame)
@@ -165,7 +163,6 @@ void CModel_Instance_Manager::Add_Instance( CComModelInstance* pModelInstance, c
 	
 	pBatch->ObjectHandle = pModelInstance->GetGameObject()->GetHandle();
 	const uint32_t iBatchInstanceIndex = static_cast<uint32_t>(pBatch->Instances.size());
-	// Instance 踰덊?�瑜????�� ?꾪빐 ??�떆 Object???깅줉????�쨾????�떎.
 	if (CGameObject* pObject = CGameInstance::Get().GetGameObjectByHandle(pBatch->ObjectHandle))
 	{
 		pObject->SetInstanceModelNum(iBatchInstanceIndex);
@@ -215,7 +212,6 @@ void CModel_Instance_Manager::Add_Instance(CComStaticModelInstance* pModelInstan
 
 	pBatch->ObjectHandle = pModelInstance->GetGameObject()->GetHandle();
 	const uint32_t iBatchInstanceIndex = static_cast<uint32_t>(pBatch->Instances.size());
-	// Instance 踰덊?�瑜????�� ?꾪빐 ??�떆 Object???깅줉????�쨾????�떎.
 	if (CGameObject* pObject = CGameInstance::Get().GetGameObjectByHandle(pBatch->ObjectHandle))
 	{
 		pObject->SetInstanceModelNum(iBatchInstanceIndex);
@@ -333,12 +329,9 @@ MODEL_INSTANCE_BATCH* CModel_Instance_Manager::Find_Or_Create_Batch(CComStaticMo
 	pBatch->Key = Key;
 	pBatch->bModelStatic = bStaticModel;
 
-	// ?몄뒪??�뒪 媛쒖???????�?�?
 	pBatch->Instances.reserve(16);
 	pBatch->CombinedBoneMatrices.reserve(16);
-	/*----------- 광윤 추가 -----------*/
 	pBatch->ShadowBounds.reserve(16);
-	/*---------------------------------*/
 	MODEL_INSTANCE_BATCH* pBatchRaw = pBatch.get();
 
 	m_InstanceBatches.emplace(Key, std::move(pBatch));
@@ -356,9 +349,7 @@ void CModel_Instance_Manager::Clear_Frame()
 		pBatch->InstanceObjectHandles.clear();
 		pBatch->PartInstances.clear();
 		pBatch->CombinedBoneMatrices.clear();
-		/*----------- 광윤 추가 -----------*/
 		pBatch->ShadowBounds.clear();
-		/*---------------------------------*/
 		pBatch->bActiveThisFrame = false;
 	}
 
@@ -456,7 +447,6 @@ HRESULT CModel_Instance_Manager::Render(ID3D11DeviceContext* pContext, const REN
 
 	return S_OK;
 }
-/*----------- 광윤 추가 -----------*/
 HRESULT CModel_Instance_Manager::Remove_Instance(CHandle _Handle) {
 	auto iter = std::find_if(m_ActiveBatches.begin(), m_ActiveBatches.end(), [_Handle](const MODEL_INSTANCE_BATCH* pBatch) { 
 			return pBatch != nullptr && pBatch->ObjectHandle == _Handle;
@@ -733,8 +723,6 @@ _bool CModel_Instance_Manager::Has_ActiveDynamicShadowBatch() {
 
 	return false;
 }
-/*---------------------------------*/
-
 UPtr<CModel_Instance_Manager> CModel_Instance_Manager::Create()
 {
 	auto pInstance =ToUPtr(new CModel_Instance_Manager{});

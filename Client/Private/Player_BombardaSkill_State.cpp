@@ -171,11 +171,6 @@ void CPlayer_BombardaSkill_State::UpdateCastEffect(CPlayer& player)
 		wandWorld._42,
 		wandWorld._43
 	};
-	m_CastTrailControlPoints[0] = m_CastTrailControlPoints[1];
-	m_CastTrailControlPoints[1] = m_CastTrailControlPoints[2];
-	m_CastTrailControlPoints[2] = m_CastTrailControlPoints[3];
-	m_CastTrailControlPoints[3] = currentPosition;
-	EmitCastParticleCurve();
 	EmitCastEnergyTrail(player, currentPosition);
 }
 
@@ -187,7 +182,6 @@ void CPlayer_BombardaSkill_State::StartCastEffect(CPlayer& player)
 	if (!TryGetWandWorld(player, wandWorld))
 		return;
 
-	EnsureCastParticleCommandsLoaded();
 	if (auto* pTrail = CGameInstance::Get().GetParticle(
 		"Bombarda_Cast_Energy_Trail",
 		"Bombarda_Cast_Energy_Trail"))
@@ -201,7 +195,6 @@ void CPlayer_BombardaSkill_State::StartCastEffect(CPlayer& player)
 		wandWorld._42,
 		wandWorld._43
 	};
-	m_CastTrailControlPoints.fill(wandPosition);
 	m_bCastActive = true;
 	m_bTrailRegistrationFailureLogged = false;
 	EmitCastEnergyTrail(player, wandPosition);
@@ -286,15 +279,6 @@ _bool CPlayer_BombardaSkill_State::FireProjectile(CPlayer& player)
 	return true;
 }
 
-void CPlayer_BombardaSkill_State::EnsureCastParticleCommandsLoaded()
-{
-	if (m_CastParticleCommands.empty())
-	{
-		m_CastParticleCommands = CGameInstance::Get().Parse_Command(
-			"LSY_Bombarda_Cast_Particle_Queue.json");
-	}
-}
-
 _bool CPlayer_BombardaSkill_State::TryGetWandWorld(
 	const CPlayer& player,
 	_float4x4& OutWorld) const
@@ -330,57 +314,6 @@ _bool CPlayer_BombardaSkill_State::ResolveTargetPosition(
 		&OutTargetPosition,
 		XMLoadFloat3(&vStartPosition) + vLook * 30.f);
 	return true;
-}
-
-void CPlayer_BombardaSkill_State::EmitCastParticleCurve() const
-{
-	if (m_CastParticleCommands.empty())
-		return;
-
-	const _vector vPoint0 = XMLoadFloat3(&m_CastTrailControlPoints[0]);
-	const _vector vPoint1 = XMLoadFloat3(&m_CastTrailControlPoints[1]);
-	const _vector vPoint2 = XMLoadFloat3(&m_CastTrailControlPoints[2]);
-	const _vector vPoint3 = XMLoadFloat3(&m_CastTrailControlPoints[3]);
-	if (XMVectorGetX(XMVector3LengthSq(vPoint2 - vPoint1)) <= FLT_EPSILON)
-		return;
-
-	constexpr uint32_t CURVE_LENGTH_SAMPLE_COUNT = 12;
-	_float fCurveLength = 0.f;
-	_vector vPreviousSample = vPoint1;
-	for (uint32_t i = 1; i <= CURVE_LENGTH_SAMPLE_COUNT; ++i)
-	{
-		const _float fRatio = static_cast<_float>(i) /
-			static_cast<_float>(CURVE_LENGTH_SAMPLE_COUNT);
-		const _vector vCurrentSample = XMVectorCatmullRom(
-			vPoint0, vPoint1, vPoint2, vPoint3, fRatio);
-		fCurveLength += XMVectorGetX(
-			XMVector3Length(vCurrentSample - vPreviousSample));
-		vPreviousSample = vCurrentSample;
-	}
-
-	const _float fSpacing = std::max(m_fCastParticleSpacing, 0.01f);
-	constexpr uint32_t MAX_TRAIL_SPAWN_PER_FRAME = 12;
-	//const uint32_t iSpawnCount = std::clamp(
-	//	static_cast<uint32_t>(std::ceil(fCurveLength / fSpacing)),
-	//	1u,
-	//	MAX_TRAIL_SPAWN_PER_FRAME);
-
-	//for (uint32_t i = 1; i <= iSpawnCount; ++i)
-	//{
-	//	const _float fRatio = static_cast<_float>(i) /
-	//		static_cast<_float>(iSpawnCount);
-	//	_float3 spawnPosition{};
-	//	XMStoreFloat3(
-	//		&spawnPosition,
-	//		XMVectorCatmullRom(vPoint0, vPoint1, vPoint2, vPoint3, fRatio));
-
-	//	_float4x4 spawnWorld{};
-	//	XMStoreFloat4x4(&spawnWorld, XMMatrixIdentity());
-	//	spawnWorld._41 = spawnPosition.x;
-	//	spawnWorld._42 = spawnPosition.y;
-	//	spawnWorld._43 = spawnPosition.z;
-	//	CGameInstance::Get().Spawn(m_CastParticleCommands, spawnWorld);
-	//}
 }
 
 void CPlayer_BombardaSkill_State::EmitCastEnergyTrail(

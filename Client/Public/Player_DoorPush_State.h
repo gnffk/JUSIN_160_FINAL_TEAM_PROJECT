@@ -7,7 +7,7 @@ NS_BEGIN(Client)
 
 class CPlayer;
 
-// [LSY] CCT가 물리 문을 미는 동안 왼손 문 밀기 동작을 표현한다.
+// CCT가 물리 문을 미는 동안 왼손 문 밀기 동작을 표현한다.
 // 문 회전은 계속 PhysX가 담당하며 이 상태는 애니메이션만 소유한다.
 class CPlayer_DoorPush_State final : public CState
 {

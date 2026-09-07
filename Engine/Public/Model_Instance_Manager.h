@@ -68,7 +68,6 @@ public:
 	HRESULT Render(ID3D11DeviceContext* pContext, const RENDER_CTX& ctx) override;
 	bool HasRenderPass(RENDERPASS ePass) const override { return ePass == RENDERPASS::DEFAULT; };
 
-	/*----------- 광윤 추가 -----------*/
 public:
 	HRESULT Remove_Instance(CHandle _Handle);
 
@@ -87,8 +86,6 @@ private:
 	std::vector<GPU_ANIM_INSTANCE_DATA>		m_ShadowFilteredInstances{};
 	std::vector<uint32_t>					m_ShadowVisibleSourceIndices{};
 	std::vector<_float4x4>					m_ShadowBonePaletteScratch{};
-	/*---------------------------------*/
-
 private:
 	MODEL_INSTANCE_BATCH* Find_Or_Create_Batch(CComStaticModelInstance* pModelInstance, _bool bStaticModel);
 	MODEL_INSTANCE_BATCH* Find_Or_Create_Batch(CComModelInstance* pModelInstance, _bool bStaticModel, uint32_t iEvaluationMode = 0);

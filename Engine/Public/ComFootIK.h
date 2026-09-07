@@ -182,8 +182,7 @@ private:
 	_bool m_bDebugDepthTest{ false };
 	mutable DEBUG_LEG_STATE m_tLeftDebugState{};
 	mutable DEBUG_LEG_STATE m_tRightDebugState{};
-	// Reused by the per-frame IK solve. Keeping this storage on the component
-	// avoids allocating a full bone-matrix array for each foot every frame.
+	// 매 프레임 본 행렬 배열을 다시 할당하지 않도록 계산 버퍼를 재사용한다.
 	std::vector<_float4x4> m_CombinedPoseScratch{};
 
 public:

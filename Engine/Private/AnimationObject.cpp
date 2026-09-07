@@ -78,9 +78,7 @@ void CAnimationObject::UpdateRenderVisibility(const BoundingBox& WorldBounds)
 
 	const CCameraObject* MainCamera = CGameInstance::Get().GetActiveCamera();
 
-	/*
-	* 입력 Bounds를 직접 수정하지 않고 복사한다.
-	*/
+	// 원본 경계 상자는 유지하고 카메라와 그림자 판정용 경계를 따로 만든다.
 	BoundingBox MainViewBounds = WorldBounds;
 	BoundingBox ShadowBounds = WorldBounds;
 
@@ -90,10 +88,7 @@ void CAnimationObject::UpdateRenderVisibility(const BoundingBox& WorldBounds)
 		WorldBounds.Extents.z
 		});
 
-	/*
-	 * 작은 캐릭터도 최소 여유 범위를 보장하고,
-	 * 큰 캐릭터는 크기에 비례해 Padding을 늘린다.
-	 */
+	// 작은 객체는 최소 여유 범위를, 큰 객체는 크기에 비례한 여유 범위를 사용한다.
 	const _float MainPadding =
 		std::max(0.5f, MaxExtent * 0.1f);
 
@@ -108,19 +103,12 @@ void CAnimationObject::UpdateRenderVisibility(const BoundingBox& WorldBounds)
 	ShadowBounds.Extents.y += ShadowPadding;
 	ShadowBounds.Extents.z += ShadowPadding;
 
-	/*
-	  1. Main View 판정
-	 */
-
+	// 메인 카메라 절두체 판정
 	m_bMainViewVisible =
 		MainCamera == nullptr ||
 		MainCamera->IntersectsViewVolume(MainViewBounds);
 
-	/*
-	  2. Shadow Cascade 판정
-	*/
-
-
+	// 그림자 캐스케이드 판정
 	m_bShadowVisible = false;
 
 
@@ -187,7 +175,7 @@ _bool CAnimationObject::IntersectsClipVolume(const BoundingBox& WorldBounds, _fm
 
 	_float4 Planes[6]{
 		{
-			// Left: x + w >= 0
+			// 왼쪽 평면
 
 			VM._11 + VM._14,
 			VM._21 + VM._24,
@@ -197,7 +185,7 @@ _bool CAnimationObject::IntersectsClipVolume(const BoundingBox& WorldBounds, _fm
 
 
 		{
-			// Right: -x + w >= 0
+			// 오른쪽 평면
 			-VM._11 + VM._14,
 			-VM._21 + VM._24,
 			-VM._31 + VM._34,
@@ -205,28 +193,28 @@ _bool CAnimationObject::IntersectsClipVolume(const BoundingBox& WorldBounds, _fm
 		},
 
 		{
-			// Top: -y + w >= 0
+			// 위쪽 평면
 			-VM._12 + VM._14,
 			-VM._22 + VM._24,
 			-VM._32 + VM._34,
 			-VM._42 + VM._44
 		},
 		{
-			// Bottom: y + w >= 0
+			// 아래쪽 평면
 			VM._12 + VM._14,
 			VM._22 + VM._24,
 			VM._32 + VM._34,
 			VM._42 + VM._44
 		},
 		{
-			// Near: z >= 0
+			// 근평면
 			VM._13,
 			VM._23,
 			VM._33,
 			VM._43
 		},
 		{
-			// Far: -z + w >= 0
+			// 원평면
 			-VM._13 + VM._14,
 			-VM._23 + VM._24,
 			-VM._33 + VM._34,
@@ -251,16 +239,12 @@ _bool CAnimationObject::IntersectsClipVolume(const BoundingBox& WorldBounds, _fm
 		Plane.z /= Length;
 		Plane.w /= Length;
 
-		/*
-		* AABB를 평면 법선에 투영한 반지름.
-		*/
+		// AABB를 평면 법선에 투영한 반지름
 
 		const _float Radius = Extent.x * fabsf(Plane.x) + Extent.y * fabsf(Plane.y) + Extent.z * fabsf(Plane.z);
 		const _float Distance =Center.x * Plane.x +Center.y * Plane.y +Center.z * Plane.z +Plane.w;
 
-		/*
-		 * 박스 전체가 평면 바깥이면 Clip Volume과 겹치지 않는다.
-		 */
+		// 박스 전체가 평면 바깥이면 클립 영역과 겹치지 않는다.
 		if (Distance + Radius < 0.f)
 			return false;
 	}

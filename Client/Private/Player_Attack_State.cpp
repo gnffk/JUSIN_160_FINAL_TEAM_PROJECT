@@ -393,7 +393,7 @@ _bool CPlayer_Attack_State::PlayDirectionalAttack(CPlayer& player,_bool bHeavy)
 	m_bPlayingHeavy = bHeavy;
 	m_bMagicBulletFired = false;
 	m_fPreviousAnimationRatio = 0.f;
-	// 왼쪽으로 90도 도는 애만 이상함 RootMotion이
+	// 왼쪽 90도 회전 클립은 루트 모션 방향을 별도로 보정한다.
 	player.SetRootMotionTranslationActive(eDirection != ATTACK_DIRECTION::LFT_90);
 	player.SetRootMotionRotationActive(bHeavy || eDirection != ATTACK_DIRECTION::FWD);
 	animator->Play_Anim(iAnimation,false,ATTACK_BLEND_DURATION);

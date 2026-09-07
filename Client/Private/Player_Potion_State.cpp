@@ -40,9 +40,7 @@ void CPlayer_Potion_State::Update(CStateMachine* pStateMachine, _float)
 		return;
 	}
 
-	// The upper animation remains on the animator and fades automatically when
-	// it finishes. Return control to locomotion immediately so lower-body
-	// direction changes and movement animations continue updating underneath it.
+	// 상체 포션 동작은 유지하고 이동 상태로 복귀해 하체 이동을 계속 갱신한다.
 	pPlayer->PrepareLocomotionResume();
 	RequestLocomotion(pStateMachine);
 }

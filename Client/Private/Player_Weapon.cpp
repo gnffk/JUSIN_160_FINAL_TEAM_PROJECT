@@ -38,12 +38,12 @@ HRESULT CPlayer_Weapon::InitializePrototype(void* pArg)
 {
 
 	m_pResVertexNonAnimShader = CGameInstance::Get().GetResourceFirst<CResVertexShader>(TAG_RES_GRP_PERMANENT_SHADER, "VS_TestModelAnim");
-	if (FAILED(m_pResVertexNonAnimShader->Load()))
+	if (!m_pResVertexNonAnimShader || FAILED(m_pResVertexNonAnimShader->Load()))
 	{
 		return E_FAIL;
 	}
 	m_pResPixelNonAnimShader = CGameInstance::Get().GetResourceFirst<CResPixelShader>(TAG_RES_GRP_PERMANENT_SHADER, "PS_TestModelAnim");
-	if (FAILED(m_pResPixelNonAnimShader->Load()))
+	if (!m_pResPixelNonAnimShader || FAILED(m_pResPixelNonAnimShader->Load()))
 	{
 		return E_FAIL;
 	}
@@ -53,8 +53,10 @@ HRESULT CPlayer_Weapon::InitializePrototype(void* pArg)
 
 HRESULT CPlayer_Weapon::Initialize(void* pArg)
 {
+	auto* pDesc = static_cast<WEAPON_DESC*>(pArg);
+	if (!pDesc)
+		return E_FAIL;
 
-	auto pDesc = static_cast<WEAPON_DESC*>(pArg);
 	m_iBoneSocketIndex = pDesc->iBoneIndex;
 	m_iSpawnBoneIndex = pDesc->iSpawnBoneIndex;
 	m_ParentHandle = pDesc->ParentHandle;
@@ -115,7 +117,6 @@ HRESULT CPlayer_Weapon::Initialize(void* pArg)
 			return E_FAIL;
 	}
 
-	//test = CGameInstance::Get().Parse_Command("FireSparkQueue.json");
 
 	return S_OK;
 }
@@ -147,8 +148,7 @@ HRESULT CPlayer_Weapon::EquipWandModel(
 			return E_FAIL;
 	}
 
-	// A failed first load leaves the resource registered under its tag. Always
-	// call Load so restoring a missing file can recover on the next attempt.
+	// 이전 로드가 실패했어도 파일 복구 후 다시 시도할 수 있도록 Load를 호출한다.
 	CResModel::DESC modelDesc{};
 	modelDesc.PreTransformMatrix =
 		XMMatrixRotationX(XMConvertToRadians(-90.f));
@@ -249,9 +249,7 @@ void CPlayer_Weapon::LateUpdate(E::_float fTimeDelta)
 	}
 	CGameInstance::Get().AddRenderObject(RENDERGROUP::NONBLEND, this);
 
-	/*----------- 광윤 추가 -----------*/
 	CGameInstance::Get().AddShadowRenderGroup(ACTORTYPE::DYNAMIC, this);
-	/*---------------------------------*/
 }
 
 CComModelInstance* CPlayer_Weapon::GetParentModelInstance() const
@@ -260,7 +258,7 @@ CComModelInstance* CPlayer_Weapon::GetParentModelInstance() const
 	if (!pParent)
 		return nullptr;
 
-	// [LSY] 기존 Player는 과거 오타가 포함된 태그를 사용하고, 신규 Pawn은
+	// 기존 Player는 과거 오타가 포함된 태그를 사용하고, 신규 Pawn은
 	// 정상 태그를 사용한다. 양쪽을 허용해 기존 장비 부착을 깨지 않는다.
 	if (auto* pModel =
 		pParent->GetComponent<CComModelInstance>("ComCModelIntance"))
@@ -326,7 +324,6 @@ HRESULT CPlayer_Weapon::Render(ID3D11DeviceContext* pContext, const E::RENDER_CT
 	return S_OK;
 }
 
-/*----------- 광윤 추가 -----------*/
 HRESULT CPlayer_Weapon::Render_Shadow(ID3D11DeviceContext* pContext, const E::RENDER_CTX& ctx) {
 	if (!pContext || !m_pComModelInstance || !m_pComCBufferPerObject)
 		return E_FAIL;
@@ -363,8 +360,6 @@ HRESULT CPlayer_Weapon::Render_Shadow(ID3D11DeviceContext* pContext, const E::RE
 bool CPlayer_Weapon::GetShadowBounds(BoundingBox& OutBounds) const {
 	return false;
 }
-/*---------------------------------*/
-
 _float4x4 CPlayer_Weapon::GetSpawnWorldMatrix() const
 {
 	if (m_pComModelInstance && m_iMuzzleSocketBoneIndex >= 0)
@@ -374,9 +369,7 @@ _float4x4 CPlayer_Weapon::GetSpawnWorldMatrix() const
 		{
 			_matrix weaponWorld = GetTransform().GetLoadedCombinedWorldMatrix();
 
-			// Player and weapon LateUpdate ordering is not guaranteed. Build the
-			// attachment matrix from the player's current-frame hand bone here so
-			// wand-tip effects never consume the weapon's previous-frame transform.
+			// 갱신 순서와 관계없이 현재 프레임의 손 본으로 부착 행렬을 계산한다.
 			if (auto* pParent = CGameInstance::Get().GetGameObjectByHandle(m_ParentHandle))
 			{
 				if (auto* pParentModel = GetParentModelInstance())

@@ -385,13 +385,10 @@ void CPlayer_Confringo_Bullet::HandleHit(
 void CPlayer_Confringo_Bullet::ProcessHitGameplay(
 	const PX_SWEEP_RESULT& Hit)
 {
-	// [LSY] 충돌 판정이 확정된 뒤 추가 게임 로직을 넣는 확장 지점이다.
+	// 충돌 판정이 확정된 뒤 피해와 상태 이상을 적용한다.
 	// 피해, 상태 이상, 넉백, 이벤트 통지는 이 함수에서 처리한다.
 	// Hit.pGameObject는 이 함수 안에서만 사용하고, 보관이 필요하면
 	// 수명 검증이 가능한 Hit.hGameObject를 저장한다.
-	//if (auto* pMonster = Cast<CMonster>(Hit.pGameObject))
-	//	pMonster->Check_Table(m_eSkillType);
-	//창준 변경
 	if (nullptr == Hit.pGameObject) return;
 	auto pSkillTarget = Engine::Cast<CSkillTarget>(Hit.pGameObject);
 	if (nullptr == pSkillTarget) return;
@@ -605,7 +602,7 @@ void CPlayer_Confringo_Bullet::PlayImpactEffect(
 		.fDuration = 0.13f,
 		.fFrequency = 25.f });
 
-	// [LSY] 파편 오브젝트가 제거되어도 충돌음의 잔향은 끝까지 재생한다.
+	// 파편 오브젝트가 제거되어도 충돌음의 잔향은 끝까지 재생한다.
 	PlayImpactSounds(vPosition);
 
 	if (m_sImpactEffectName.empty())

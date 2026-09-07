@@ -35,13 +35,11 @@ private:
 	void StartCastEffect(CPlayer& player);
 	void StopCastEffect();
 	_bool FireProjectile(CPlayer& player);
-	void EnsureCastParticleCommandsLoaded();
 	_bool TryGetWandWorld(const CPlayer& player, _float4x4& OutWorld) const;
 	_bool ResolveTargetPosition(
 		const CPlayer& player,
 		const _float3& vStartPosition,
 		_float3& OutTargetPosition) const;
-	void EmitCastParticleCurve() const;
 	void EmitCastEnergyTrail(CPlayer& player, const _float3& vWandPosition);
 
 protected:
@@ -56,9 +54,6 @@ private:
 	_bool m_bCastActive{};
 	_bool m_bTrailRegistrationFailureLogged{};
 	EFFECT_INSTANCE_ID m_iCastEffectID{ INVALID_EFFECT_INSTANCE_ID };
-	std::vector<SPAWN_COMMAND> m_CastParticleCommands{};
-	std::array<_float3, 4> m_CastTrailControlPoints{};
-	_float m_fCastParticleSpacing{ 0.12f };
 
 	static constexpr _float CASTING_EFFECT_RATIO = 0.08f;
 	static constexpr _float RELEASE_EFFECT_RATIO = 0.28f;

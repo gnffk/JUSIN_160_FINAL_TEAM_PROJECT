@@ -114,7 +114,7 @@ _bool CPlayer_SkillStateBase::HasValidTarget(const CPlayer& player)
 }
 
 _bool CPlayer_SkillStateBase::TryApplySkillToTarget(CPlayer& player,PLAYER_SKILL_TYPE eSkillType) const
-{//창준 변경
+{
 	auto pMonster = CGameInstance::Get().GetGameObjectByHandle(player.GetTargetHandle());
 	if (nullptr == pMonster) return false;
 	auto pSkillTarget = Engine::Cast<CSkillTarget>(pMonster);
