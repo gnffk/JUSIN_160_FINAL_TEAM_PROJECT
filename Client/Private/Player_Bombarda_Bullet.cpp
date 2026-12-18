@@ -380,7 +380,6 @@ void CPlayer_Bombarda_Bullet::FinishAt(
 	UpdateProjectileEffect();
 	StopFlightSound();
 	StopProjectileEffect();
-	// 피격 데미지나 상태 이상은 이 지점에서 Hit 결과를 이용해 추가한다.
 	PlayImpactEffect(vImpactPosition, vImpactNormal);
 	SetPendingDestroy();
 }

@@ -460,8 +460,7 @@ HRESULT CResModel::Ready_GPU_Animation()
 	if (gpuKeyFrames.empty())
 		gpuKeyFrames.emplace_back();
 
-	// 여기까지 오면 CPU 평탄화 데이터가 모두 완성된 상태
-	// 이제 각각 Structured Buffer로 올린다.
+	// 평탄화한 애니메이션 데이터를 GPU용 구조화 버퍼에 업로드한다.
 	{
 		auto res = CResStructuredBuffer::Create();
 

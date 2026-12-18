@@ -961,7 +961,7 @@ void CPlayer::PriorityUpdate(E::_float fTimeDelta)
 	}
 
 
-	// 실제 콘텐츠에서는 BT가 이 입력 코드 대신 이동 의도만 Locomotion에 전달한다.
+	// 전후·좌우 키 입력을 축별로 합산한다.
 	_float fForwardIntent{};
 	_float fRightIntent{};
 	if (CGameInstance::Get().KeyPressing(DIK_W) || CGameInstance::Get().KeyPressing(DIK_UP))

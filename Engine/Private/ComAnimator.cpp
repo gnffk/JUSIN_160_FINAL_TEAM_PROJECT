@@ -508,7 +508,7 @@ void CComAnimator::Play_Anim(int32_t iAnimIndex, _bool bLoop, _float fBlendDurat
 		m_fBlendTime = 0.f;
 		m_fBlendDuration = fBlendDuration;
 
-		// 복사 
+		// 전환 직전의 로컬 포즈를 블렌딩 시작점으로 보존한다.
 		m_BlendStartLocalMatrices = m_LocalBoneMatrices;
 	}
 	else
@@ -673,7 +673,7 @@ void CComAnimator::Play_Action(int32_t iActionIndex, _float fBlendDuration)
 		m_fBlendTime = 0.f;
 		m_fBlendDuration = fBlendDuration;
 
-		// 복사 
+		// 전환 직전의 로컬 포즈를 블렌딩 시작점으로 보존한다.
 		m_BlendStartLocalMatrices = m_LocalBoneMatrices;
 	}
 	else
@@ -825,7 +825,7 @@ void CComAnimator::Update_ActionState(_float fTimeDelta, ANIMSTRUCT& AnimState)
 					m_fBlendTime = 0.f;
 					m_fBlendDuration = 0.2f;
 
-					// 복사 
+					// 전환 직전의 로컬 포즈를 블렌딩 시작점으로 보존한다.
 					m_BlendStartLocalMatrices = m_LocalBoneMatrices;
 				}
 				else

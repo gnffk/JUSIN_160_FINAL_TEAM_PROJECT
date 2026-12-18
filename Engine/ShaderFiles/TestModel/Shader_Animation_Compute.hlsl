@@ -135,7 +135,7 @@ void CSMain(uint3 groupId:SV_GroupID,uint3 threadId:SV_GroupThreadID)
     GPU_ANIM_INSTANCE_DATA instance = gInstances[instanceIndex];
 
     GPU_ANIM_DESC animation = gAnimations[instance.iAnimIndex];
-    // Bone의 개수가 넘어 갔을 경우 512개
+    // 실제 본 수를 벗어난 슬롯은 단위행렬로 초기화한다.
     if (boneIndex >= animation.iBoneCount)
     {
         gFinalBoneMatrices[outputIndex] = float4x4(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1);

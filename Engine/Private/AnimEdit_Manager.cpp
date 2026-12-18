@@ -1185,7 +1185,7 @@ _bool CAnimEdit_Manager::WriteSaveBakedBinary(const std::string& _path,const std
 
         int32_t BoneIndex = pChannel->Get_BoneIndex();
 
-        // 이제 키프레임 개수는 원본 키 개수가 아니라 굽힌 샘플 개수
+        // 베이크한 샘플 수를 채널의 키프레임 수로 기록한다.
         uint32_t KeyFrameCount = static_cast<uint32_t>(samples.size());
 
         uint32_t ChannelSize =

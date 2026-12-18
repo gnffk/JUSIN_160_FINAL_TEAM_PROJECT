@@ -42,7 +42,7 @@ private:
 
 	HRESULT Ready_GPU_Animation();
 	HRESULT Ready_GPU_MeshSkin();
-	// GPU에서 읽기 위해 계산 순서 정해주는거
+	// 본 계층의 깊이를 계산해 GPU 평가 순서를 정한다.
 	HRESULT Ready_BoneDepths();
 
 	HRESULT Calculate_BoneDepth(uint32_t iBoneIndex, std::vector<int32_t>& depthCache, std::vector<bool>& visiting, uint32_t& outDepth);
