@@ -1,5 +1,3 @@
-
-
 #pragma once
 #include "Client_Defines.h"
 #include "StateMachine.h"
@@ -10,9 +8,9 @@ class CPlayer;
 
 class CPlayer_Fly_State final : public CState
 {
+
 public:
 	DECLARE_DERIVED_TYPE(CPlayer_Fly_State, CState)
-
 
 	// 빗자루 탑승부터 해제까지의 비행 진행 단계.
 	enum class FLIGHT_PHASE : uint32_t
@@ -84,7 +82,6 @@ private:
 	_float m_fBroomRaisedSpeed{ 2.f };
 	_float m_fTurboAnimationSpeedThreshold{ 24.f };
 	_float m_fFacingTurnSpeed{ 150.f };
-
 
 	_float m_fBloomLimit{ 5.0f };
 	_float m_fCurBlurIntensity{ 0.0f };

@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include "Component.h"
@@ -10,27 +9,23 @@ NS_BEGIN(Engine)
 class CComModelInstance;
 class CResModelAnim;
 
-
 class ENGINE_DLL CComAnimator : public CComponent
 {
 
 public:
 	void UpdateGUI() override;
 
-public:
 	typedef struct tagDesc : CComponent::DESC
 	{
 		std::string_view  sComTag;
-	
+
 	}DESC;
 
-
-public:
 	enum ANIMTYPE{
 		ANIM, ACTION
 	};
 
-	enum SOUND_TYPE 
+	enum SOUND_TYPE
 	{
 		SOUND_2D,
 		SOUND_3D,
@@ -44,8 +39,7 @@ public:
 		END_EVENTTYPE
 	};
 
-
-	struct COLLIDER_EVENT_DESC 
+	struct COLLIDER_EVENT_DESC
 	{
 		std::string sColliderName;
 
@@ -147,15 +141,11 @@ public:
 		{
 			return iAnimIndex >= 0;
 		}
-
-
-
-
 	};
-	 
+
 	struct ACTIONSTRUCT : public ISerializable {
 		std::string ActionName;
-		
+
 		// Animation 이벤트
 		std::vector<ANIMSTRUCT> Anims;
 		// Animation 이벤트 시작 분기
@@ -166,8 +156,6 @@ public:
 		std::vector<COLLIDER_EVENT_DESC> Colliders;
 		// Sound 이벤트
 		std::vector<SOUND_EVENT_DESC> Sounds;
-		
-
 
 		void Serialize(ISerializer& serializer) const
 		{
@@ -175,9 +163,9 @@ public:
 			serializer.Write("Anims", Anims);
 			serializer.Write("StartTime", StartTime);
 			serializer.Write("fLastTime", LastTime);
-		
+
 			serializer.Write("iAnimSize", Anims.size());
-			
+
 			// Animation 저장
 			for (int32_t i = 0; i < (int32_t)Anims.size(); ++i) {
 				serializer.Write("iAnimIndex", Anims[i].iAnimIndex);
@@ -190,7 +178,7 @@ public:
 
 			serializer.Write("iColliderSize", Colliders.size());
 			for (int32_t i = 0; i < (int32_t)Colliders.size(); ++i) {
-			
+
 				serializer.Write("fActionTrackPosition", Colliders[i].fActionTrackPosition);
 				serializer.Write("sBoneName", Colliders[i].sBoneName);
 				serializer.Write("sColliderName", Colliders[i].sColliderName);
@@ -223,7 +211,6 @@ public:
 			deserializer.Read("fLastTime", LastTime);
 			if (StartTime.size() < Anims.size())
 				StartTime.resize(Anims.size(), 0.f);
-		
 
 			int32_t animsize{};
 			deserializer.Read("iAnimSize", animsize);
@@ -236,7 +223,7 @@ public:
 			deserializer.Read("fLastTime", LastTime);
 
 			// Collider 저장
-			
+
 			int32_t Collidersize{};
 			deserializer.Read("iColliderSize", Collidersize);
 			Colliders.clear();
@@ -273,15 +260,12 @@ public:
 		}
 	};
 
-public:
 	DECLARE_DERIVED_TYPE(CComAnimator, CComponent)
-
 
 private:
 	explicit CComAnimator();
 	~CComAnimator() override;
 
-private:
 	HRESULT Initialize(void* pArg) override;
 
 public:
@@ -293,7 +277,6 @@ public:
 	};
 
 	HRESULT Update(_float fTimeDelta);
-
 
 	// 애니메이션 갱신
 	HRESULT	Update_Anim(_float fTimeDelta);
@@ -327,7 +310,6 @@ public:
 	void	Build_UpperLocalPose();
 	void	Compose_FinalLocalPose();
 
-
 	// 액션 갱신
 	HRESULT Update_Action(_float fTimeDelta);
 	HRESULT Update_Anim_CPU_GPU(_float fTimeDelta);
@@ -337,18 +319,16 @@ public:
 
 	HRESULT Update_Action_GPU(_float fTimeDelta);
 
-
 	void	SetTrackPosition(
 		_float fTrackPosition,
 		_bool bPreserveBlend = false);
 
-
-public:
+	// 루트 모션 및 포즈
 	_float3 GetRootMotionDelta() { return m_vRootMotionDelta; }
 	_float4 GetRootMotionRotationDelta() const { return m_qRootMotionRotationDelta; }
 	ANIMSTRUCT& GetCurAnimState() { return  m_CurAnimState; }
 
-public:
+	// 액션 및 블렌딩
 	std::vector<ACTIONSTRUCT>& GetActions()
 	{
 		return m_Actions;
@@ -361,17 +341,17 @@ public:
 
 	int32_t GetCurrentActionIndex() const
 	{
-		return m_curActions;
+		return m_iCurrentActionIndex;
 	}
 
 	int32_t GetCurrentActionAnimIndex() const
 	{
-		return m_curActionsAnim;
+		return m_iActionClipIndex;
 	}
 
 	_float GetActionTime() const
 	{
-		return m_ActionTime;
+		return m_fActionTime;
 	}
 
 	uint32_t GetRootBoneIndex() const {
@@ -385,69 +365,8 @@ public:
 		return m_fBlendDuration > 0.f ? std::clamp(m_fBlendTime / m_fBlendDuration, 0.f, 1.f) : 1.f;
 	}
 	void Advance_GPUBlend(_float fTimeDelta);
-private:
-	EVALUATION_MODE m_eEvaluationMode{ EVALUATION_MODE::GPU };
-	uint32_t m_iMorphPreviewTargetIndex{ UINT32_MAX };
-	_float m_fMorphPreviewWeight{};
 
-	CComModelInstance* m_pModelInstance{};
-
-
-private:
-	_string			m_Comtag;
-	ANIMTYPE		m_iPlayAnimationType{ ANIMTYPE::ANIM };
-	int32_t			m_iPlayAnimationNum{ 0 };
-	int32_t			m_iPlayAnimIndex{ 0 };
-
-
-private:
-	// 애니메이션 정보 (블렌딩 고려)
-	ANIMSTRUCT m_CurAnimState;
-	ANIMSTRUCT m_PrevAnimState;
-	std::vector<ACTIONSTRUCT> m_Actions;
-	int32_t					 m_curActionsAnim{ -1 };
-	int32_t					 m_curActions{ -1 };
-	_float				     m_ActionTime{};
-	// 애니메이션 제어를 위한 멤버 변수들
-	_bool		    m_bPlay{ true };
-
-	_bool			m_bBlending = true;
-	_float          m_fRatio{ 0.f };
-	_float			m_fBlendTime = 0.f;
-	_float			m_fBlendDuration{};
-
-	std::vector<_float4x4>				m_LocalBoneMatrices;
-	std::vector<_float4x4>				m_BlendStartLocalMatrices;
-	std::vector<_float4x4>				m_UpperLocalBoneMatrices;
-	std::vector<_float4x4>				m_FinalLocalBoneMatrices;
-	std::vector<_float>					m_UpperBodyMask;
-
-	ANIMSTRUCT		m_UpperAnimState;
-	_float			m_fUpperLayerWeight{ 0.f };
-	_float			m_fUpperFadeStartWeight{ 0.f };
-	_float			m_fUpperFadeTargetWeight{ 0.f };
-	_float			m_fUpperFadeTime{ 0.f };
-	_float			m_fUpperFadeDuration{ 0.f };
-	_float			m_fUpperAutoFadeDuration{ 0.1f };
-
-
-private:
-	_bool   m_bRootMotion{ true };
-	int32_t m_iRootBoneIndex{ -1 };
-	// 애니메이션 Local 기준 RootMotion
-	_float3 m_vRootMotionDelta{ 0.f, 0.f, 0.f };
-	_float4 m_qRootMotionRotationDelta{ 0.f, 0.f, 0.f, 1.f };
-	_float4x4 m_RawRootLocalMatrix{};
-	_float4x4 m_PreviousRootCombinedMatrix{};
-	_bool m_bRawRootLocalValid{ false };
-	_bool m_bPreviousRootCombinedValid{ false };
-	int32_t m_iRootMotionCacheAnimIndex{ -1 };
-
-
-public:
-	static UPtr<CComAnimator> Create();
-	UPtr<CPrototype> Clone(void* pArg) override;
-
+	// 재생 제어
 	_bool GetFinish() const { return m_CurAnimState.bFinished; }
 
 	_bool GetPlay() const { return m_bPlay; }
@@ -457,13 +376,15 @@ public:
 	void  SetLoop(_bool _bLoop) { m_CurAnimState.bLoop = _bLoop; }
 	_float GetPlayAnimRatio() const { return m_fRatio; }
 
-
-	
-public:
-	uint32_t GetAnimationTYPE() const { return ETOUI(m_iPlayAnimationType); }
-	void SetAnimationTYPE(ANIMTYPE eType) { m_iPlayAnimationType = eType; }
+	uint32_t GetAnimationTYPE() const { return ETOUI(m_ePlayAnimationType); }
+	void SetAnimationTYPE(ANIMTYPE eType) { m_ePlayAnimationType = eType; }
 	EVALUATION_MODE GetEvaluationMode() const { return m_eEvaluationMode; }
 	void SetEvaluationMode(EVALUATION_MODE mode) { m_eEvaluationMode = mode; }
+
+	uint32_t GetPlayAnimIndex() const { return m_CurAnimState.iAnimIndex; }
+	void SetPlayAnimIndex(uint32_t iIndex) { m_iPlayAnimIndex = iIndex; }
+
+	// 모프 미리보기
 	uint32_t FindMorphTargetIndex(std::string_view sTargetName) const;
 	void SetMorphPreview(uint32_t iTargetIndex, _float fWeight)
 	{
@@ -478,11 +399,64 @@ public:
 	uint32_t GetMorphPreviewTargetIndex() const { return m_iMorphPreviewTargetIndex; }
 	_float GetMorphPreviewWeight() const { return m_fMorphPreviewWeight; }
 
-	uint32_t GetPlayAnimIndex() const { return m_CurAnimState.iAnimIndex; }
-	void SetPlayAnimIndex(uint32_t iIndex) { m_iPlayAnimIndex = iIndex; }
+	static UPtr<CComAnimator> Create();
+	UPtr<CPrototype> Clone(void* pArg) override;
 
+private:
+	EVALUATION_MODE m_eEvaluationMode{ EVALUATION_MODE::GPU };
+	uint32_t m_iMorphPreviewTargetIndex{ UINT32_MAX };
+	_float m_fMorphPreviewWeight{};
 
+	CComModelInstance* m_pModelInstance{};
 
+	// 재생 대상
+	_string m_strComponentTag;
+	ANIMTYPE m_ePlayAnimationType{ ANIMTYPE::ANIM };
+	int32_t m_iPlayAnimationNum{ 0 };
+	int32_t m_iPlayAnimIndex{ 0 };
+
+	// 재생 상태 및 액션
+	ANIMSTRUCT m_CurAnimState;
+	ANIMSTRUCT m_PrevAnimState;
+	std::vector<ACTIONSTRUCT> m_Actions;
+	int32_t m_iActionClipIndex{ -1 };
+	int32_t m_iCurrentActionIndex{ -1 };
+	_float m_fActionTime{};
+
+	// 재생 및 블렌딩
+	_bool m_bPlay{ true };
+
+	_bool m_bBlending = true;
+	_float m_fRatio{ 0.f };
+	_float m_fBlendTime = 0.f;
+	_float m_fBlendDuration{};
+
+	std::vector<_float4x4> m_LocalBoneMatrices;
+	std::vector<_float4x4> m_BlendStartLocalMatrices;
+	std::vector<_float4x4> m_UpperLocalBoneMatrices;
+	std::vector<_float4x4> m_FinalLocalBoneMatrices;
+	std::vector<_float> m_UpperBodyMask;
+
+	// 상체 레이어
+	ANIMSTRUCT m_UpperAnimState;
+	_float m_fUpperLayerWeight{ 0.f };
+	_float m_fUpperFadeStartWeight{ 0.f };
+	_float m_fUpperFadeTargetWeight{ 0.f };
+	_float m_fUpperFadeTime{ 0.f };
+	_float m_fUpperFadeDuration{ 0.f };
+	_float m_fUpperAutoFadeDuration{ 0.1f };
+
+	// 루트 모션 및 이전 프레임 캐시
+	_bool m_bRootMotion{ true };
+	int32_t m_iRootBoneIndex{ -1 };
+	// 애니메이션 Local 기준 RootMotion
+	_float3 m_vRootMotionDelta{ 0.f, 0.f, 0.f };
+	_float4 m_qRootMotionRotationDelta{ 0.f, 0.f, 0.f, 1.f };
+	_float4x4 m_RawRootLocalMatrix{};
+	_float4x4 m_PreviousRootCombinedMatrix{};
+	_bool m_bRawRootLocalValid{ false };
+	_bool m_bPreviousRootCombinedValid{ false };
+	int32_t m_iRootMotionCacheAnimIndex{ -1 };
 };
 
 NS_END

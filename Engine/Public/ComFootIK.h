@@ -9,6 +9,7 @@ class CComModelInstance;
 
 class ENGINE_DLL CComFootIK final : public CComponent
 {
+
 public:
 	DECLARE_DERIVED_TYPE(CComFootIK, CComponent)
 
@@ -84,7 +85,6 @@ private:
 	explicit CComFootIK(const CComFootIK& Prototype);
 	~CComFootIK() override;
 
-private:
 	HRESULT Initialize(void* pArg) override;
 
 public:
@@ -150,7 +150,6 @@ private:
 		const CComModelInstance& ModelInstance,
 		const LEG_BONE_NAMES& Names);
 
-private:
 	LEG_BONE_NAMES m_tLeftLegNames{};
 	LEG_BONE_NAMES m_tRightLegNames{};
 	std::string m_sPelvisBoneName{};

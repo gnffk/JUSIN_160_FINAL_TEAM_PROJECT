@@ -1,5 +1,3 @@
-
-
 #pragma once
 #include "CameraObject.h"
 
@@ -9,6 +7,7 @@ struct FRequestPlayerCameraShake;
 
 class CPlayerThirdPersonCamera final : public CCameraObject
 {
+
 public:
 	struct DESC : public CCameraObject::CAMERA_DESC
 	{
@@ -25,7 +24,6 @@ public:
 		_float fVerticalFollowSpeed{ 8.f };
 	};
 
-public:
 	DECLARE_DERIVED_TYPE(CPlayerThirdPersonCamera, CCameraObject)
 
 private:
@@ -46,11 +44,11 @@ public:
 	// 전투 연출 중 카메라 위치만 위로 들어 올린다.
 	_bool BeginHeightOverride(_float fHeightOffset, _float fResponse);
 	void EndHeightOverride(_float fRestoreResponse);
+
 private:
 	// 타겟 -> 카메라 방향으로 SphereSweep
 	_bool PlayerToCameraSphereSweep(const _float3& PlayerPosition, const _float3& CameraPosition, _float fCollisionRadius, _float3& OutCameraPosition) const;
 
-private:
 	struct FSHAKE_STATE
 	{
 		_bool bActive{ false };
@@ -63,10 +61,10 @@ private:
 	};
 	void BeginShake(const FRequestPlayerCameraShake& Event);
 	void EvaluateShake(_float fTimeDelta, _float3& OutLocalPositionOffset, _float3& OutRotationOffset);
-private:
+
 	EVENT_LISTENER_ID m_iShakeListenerID{};
 	FSHAKE_STATE m_ShakeState{};
-private:
+
 	CHandle m_hTarget{};
 	_float m_fYaw{};
 	_float m_fPitch{ 15.f };
@@ -137,7 +135,6 @@ private:
 	_float m_fTurbulencePositionAmplitude{ 0.025f };
 	_float m_fTurbulenceRotationAmplitude{ 0.14f };
 
-private:
 	_float CAMERA_TARGET_OFFSET_Y = 1.5f;
 
 public:
@@ -146,6 +143,7 @@ public:
 private:
 	_float CAMERA_COLLISION_RADIUS = 0.3f;
 	_float CAMERA_COLLISION_PADDING = 0.05f;
+
 public:
 	static UPtr<CPlayerThirdPersonCamera> Create();
 	UPtr<CPrototype> Clone(void* pArg) override;

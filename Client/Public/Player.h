@@ -32,11 +32,11 @@ class CPlayer_DoorPush_State;
 
 class CPlayer final : public CAnimationObject
 {
+
 public:
 	DECLARE_DERIVED_TYPE(CPlayer, CAnimationObject)
 	friend class CPlayer_DoorPush_State;
 
-public:
 	enum class PLAYER_COLLISIONS : uint32_t
 	{
 		CCT_CAPSULE = 0,
@@ -82,7 +82,6 @@ private:
 	CPlayer(const CPlayer& Prototype);
 	~CPlayer() override;
 
-
 public:
 	HRESULT InitializePrototype(void* pArg = nullptr) override;
 	HRESULT Initialize(void* pArg) override;
@@ -96,7 +95,8 @@ public:
 	bool	GetShadowBounds(BoundingBox& OutBounds) const override;
 
 	HRESULT Bind_InstanceBuffer(ID3D11DeviceContext* pContext);
-public:
+
+	// 피격 및 전투
 	HRESULT Hit_Player_HurtBox(CGameObject* pAttacker, const PX_ON_COLLISION_DATA& info);
 	_bool OnQueryHit(CGameObject* pAttacker,const PX_OVERLAP_RESULT& tHit,int32_t iDamage,const _float3& vHitPosition);
 	_bool OnQueryHit(int32_t iDamage,const _float3& vHitPosition);
@@ -107,7 +107,129 @@ public:
 	int32_t GetMaxHp() const { return m_iMaxHp; }
 	const _float3& GetLastHitPosition() const { return m_vLastHitPosition; }
 	const _float3& GetKnockdownAttackPosition() const { return m_vKnockdownAttackPosition; }
+
+	void Attack_Magic_Bullet();
+	_bool FireStupefyProjectile();
+
+	// 물리 및 충돌 이벤트
+	void OnWake() override;
+	void OnSleep() override;
+	void OnCCTShapeHit(const PX_CCT_HIT_DATA& tHit) override;
+	PX_CCT_BEHAVIOR GetCCTShapeBehavior(
+		CGameObject* pGameObject) const override;
+	void OnCollisionEnter(CGameObject* pObj, const PX_ON_COLLISION_DATA& info) override;
+	void OnCollisionExit(CGameObject* pObj, const PX_ON_COLLISION_DATA& info) override;
+	void OnTriggerEnter(CGameObject* pObj, const PX_ON_TRIGGER_DATA& info) override;
+	void OnTriggerExit(CGameObject* pObj, const PX_ON_TRIGGER_DATA& info) override;
+	void PlayFootstepSound(PLAYER_COLLISIONS eFoot);
+
+	// 컴포넌트 및 장비
+	CComCharacterMoveIntent* GetMoveIntent() const { return m_pComMoveIntent; }
+	CComCharacterMotor* GetCharacterMotor() const { return m_pComCharacterMotor; }
+	CComAnimator* GetAnimator() const { return m_pModelAnimator; }
+	_bool PlayUpperBodyAnimation(int32_t iAnimation, const _char* pRootBoneName,
+		uint32_t iBlendDepth, _bool bLoop = false, _float fFadeDuration = 0.1f);
+	CComModelInstance* GetModelInstance() const { return m_pComModelInstance; }
+	CHandle GetTargetHandle() const { return m_hAutoTarget; }
+	const StringID& GetLevelTag() const { return m_LevelTag; }
+	CHandle GetUIControllerHandle() const { return m_hUIController; }
+
+	CComSound* GetSound() const { return m_pComSound; }
+
+	CHandle GetCapeHandle() const { return m_hCape; }
+	void SetCapeHandle(CHandle h) { m_hCape = h; }
+
+	CHandle& GetWeaponHandle() { return m_Partes[ETOUI(PARTES::WEAPON)]; }
+	const CHandle& GetWeaponHandle() const { return m_Partes[ETOUI(PARTES::WEAPON)]; }
+	void SetBroomVisible(_bool bVisible);
+	void SetBroomMovementRatio(_float fRatio);
+	void SetBroomBoostEffectRatio(_float fRatio);
+	_bool IsBroomVisible() const;
+	CHandle GetBroomHandle() const
+	{
+		return m_Partes[ETOUI(PARTES::BROOM)];
+	}
+
+	// 이동 및 대화
+	void SetMovementLocked(_bool bLocked) { m_bMovementLocked = bLocked; }
+	void SetGameplayInputLocked(_bool bLocked) { m_bGameplayInputLocked = bLocked; }
+	void SetDialoguePose(const _float3& vPosition, const _float3& vLookAt);
+	// 지정한 지면 높이에 CCT 발바닥이 닿도록 원점 높이를 보정한 뒤 대화 포즈를 적용한다.
+	void SetDialoguePoseOnGround(
+		const _float3& vPosition,
+		_float fGroundY,
+		const _float3& vLookAt);
+
+	_bool HasRawMoveInput() const { return m_bRawMoveInput; }
+	_bool IsSprintRequested() const { return m_bSprintRequested; }
+	_bool IsWalkRequested() const { return m_bWalkRequested; }
+	const _float3& GetRawMoveDirection() const { return m_vRawMoveDirection; }
+	_float GetCurrentMoveSpeed() const { return m_fCurrentMoveSpeed; }
+	void SetCurrentMoveSpeed(_float fSpeed) { m_fCurrentMoveSpeed = std::max(0.f, fSpeed); }
+	void SetFlyRequested(_bool bRequested);
+	_bool IsFlyRequested() const { return m_bFlyRequested; }
+
+	// 루트 모션
+	void SetRootMotionRotationActive(_bool bActive) { m_bRootMotionRotationActive = bActive; }
+	void SetRootMotionTranslationActive(_bool bActive) { m_bRootMotionTranslationActive = bActive; }
+	void SetRootMotionTranslationScale(_float fScale) { m_fRootMotionTranslationScale = std::max(0.f, fScale); }
+	void ApplyAttackForwardMovement(_float fSpeed, _float fTimeDelta);
+	void ApplyDirectionalMovement(const _float3& vDirection,_float fSpeed,_float fTimeDelta);
+	void ApplyGroundFollow(_float fFixedTimeDelta);
+	void PrepareLocomotionResume();
+
+	// 스킬 및 소모품
+	PLAYER_SKILL_TYPE GetCurrentSkill() const { return m_eSkillType; }
+
+	void SetCurrentSkill(PLAYER_SKILL_TYPE eSkillType) { m_eSkillType = eSkillType; }
+
+	_bool StartWiggenweldPotionUse();
+	void InitializeSkillSlotUI();
+	_bool TryUseSkillSlot(uint32_t iSlotNumber);
+	_bool RequestAvadaFacialPreview();
+	_bool TryUsePotion();
+	void UpdateSkillSlotCooldowns(_float fTimeDelta);
+	std::optional<CHandle> ConsumeAncientThrowTarget();
+	void SetLumosActive(_bool bActive);
+	void SetLumosHoldAnimationIndex(int32_t iAnimation) { m_iLumosHoldAnimation = iAnimation; }
+	void ToggleLumos() { SetLumosActive(!m_bLumosActive); }
+	_bool IsLumosActive() const { return m_bLumosActive; }
+
+	// 방어 및 반격
+	_bool GetInvincible() const { return m_bInvincible; }
+	void SetInvincible(_bool bInvincible) { m_bInvincible = bInvincible; }
+	_bool IsProtegoActive() const { return m_bProtegoActive; }
+	void ActivateProtego(_float fDuration);
+	_bool ConsumeParryCounter(_float3& outAttackPosition);
+	_bool ConsumeProtegoReaction(_float3& outAttackPosition, _bool& outHeavyReaction);
+	void StartProtegoRecoil(const _float3& vAttackPosition);
+	uint32_t GetProtegoParrySequence() const { return m_iProtegoParrySequence; }
+	const _float3& GetLastProtegoHitPosition() const { return m_vLastProtegoHitPosition; }
+
+	// 렌더링 및 이펙트
+	_bool GetRenderInfluence() const { return m_bRenderInfluence; }
+	void SetRenderInfluence(_bool bRenderInfluence) { m_bRenderInfluence = bRenderInfluence; }
+
+	void SetBodyEffectID(uint32_t effectID) { m_iDashBodyEffectID = effectID; }
+	void UpdateAttachedEffects();
+
+	// 랙돌
+	_bool RequestRagdollActivation(
+		const _float3& vLinearVelocity = {},
+		const _float3& vAngularVelocityRadians = {});
+	_bool ResetRagdoll();
+	_bool IsRagdollActive() const;
+	_bool TryGetRagdollFollowPosition(_float3& OutPosition) const;
+
+	static E::UPtr<CPlayer> Create();
+	E::UPtr<E::CPrototype> Clone(void* pArg) override;
+
+protected:
+	void Free() override;
+
 private:
+	friend class CPlayerRagdollController;
+
 	void HandleDeath();
 	_bool HasActiveDoorPushContact() const
 	{
@@ -116,12 +238,23 @@ private:
 	_float3 GetAttackIndicatorPosition() const;
 	void TriggerProtegoHit(const _float3& vHitPosition, int32_t iDamage = 0,
 		const _float3* pAttackPosition = nullptr);
-public:
-	void Attack_Magic_Bullet();
-	_bool FireStupefyProjectile();
-private:
+
 	void UpdateStupefyDebugGUI();
 	void UpdateAncientThrowTargetDebugGUI();
+
+	void UpdateLumosHoldAnimation();
+	void UpdateLumosLight();
+	std::optional<CHandle> FindAncientThrowTarget() const;
+	void UpdateAncientMagicActiveButtons();
+	_bool TryGetLumosGlowWorldMatrix(_float4x4& outWorld) const;
+	void UpdateWiggenweldPotion();
+
+	HRESULT InitializeRagdoll();
+	_bool IsRagdollTransitioning() const;
+
+	void DelayFinish(_float fTimeDelta);
+
+	// 반격 투사체 디버그 설정
 	struct STUPEFY_DEBUG_SETTINGS
 	{
 		_float fSpeed{ 120.f };
@@ -140,96 +273,10 @@ private:
 		_bool bDebugPath{};
 		_bool bSound{};
 	};
-	STUPEFY_DEBUG_SETTINGS m_StupefyDebug{};
+	STUPEFY_DEBUG_SETTINGS m_tStupefyDebug{};
 	CHandle m_hLastStupefyProjectile{};
 
-public:
-	void OnWake() override;
-	void OnSleep() override;
-	void OnCCTShapeHit(const PX_CCT_HIT_DATA& tHit) override;
-	PX_CCT_BEHAVIOR GetCCTShapeBehavior(
-		CGameObject* pGameObject) const override;
-	void OnCollisionEnter(CGameObject* pObj, const PX_ON_COLLISION_DATA& info) override;
-	void OnCollisionExit(CGameObject* pObj, const PX_ON_COLLISION_DATA& info) override;
-	void OnTriggerEnter(CGameObject* pObj, const PX_ON_TRIGGER_DATA& info) override;
-	void OnTriggerExit(CGameObject* pObj, const PX_ON_TRIGGER_DATA& info) override;
-	void PlayFootstepSound(PLAYER_COLLISIONS eFoot);
-
-	CComCharacterMoveIntent* GetMoveIntent() const { return m_pComMoveIntent; }
-	CComCharacterMotor* GetCharacterMotor() const { return m_pComCharacterMotor; }
-	CComAnimator* GetAnimator() const { return m_pModelAnimator; }
-	_bool PlayUpperBodyAnimation(int32_t iAnimation, const _char* pRootBoneName,
-		uint32_t iBlendDepth, _bool bLoop = false, _float fFadeDuration = 0.1f);
-	CComModelInstance* GetModelInstance() const { return m_pComModelInstance; }
-	CHandle GetTargetHandle() const { return m_hAutoTarget; }
-	const StringID& GetLevelTag() const { return m_LevelTag; }
-	CHandle GetUIControllerHandle() const { return m_UIHandle; }
-	PLAYER_SKILL_TYPE GetCurrentSkill() const { return m_eSkillType; }
-
-	void SetCurrentSkill(PLAYER_SKILL_TYPE eSkillType) { m_eSkillType = eSkillType; }
-	void SetMovementLocked(_bool bLocked) { m_bMovementLocked = bLocked; }
-	void SetGameplayInputLocked(_bool bLocked) { m_bGameplayInputLocked = bLocked; }
-	void SetDialoguePose(const _float3& vPosition, const _float3& vLookAt);
-	// 지정한 지면 높이에 CCT 발바닥이 닿도록 원점 높이를 보정한 뒤 대화 포즈를 적용한다.
-	void SetDialoguePoseOnGround(
-		const _float3& vPosition,
-		_float fGroundY,
-		const _float3& vLookAt);
-	void SetRootMotionRotationActive(_bool bActive) { m_bRootMotionRotationActive = bActive; }
-	void SetRootMotionTranslationActive(_bool bActive) { m_bRootMotionTranslationActive = bActive; }
-	void SetRootMotionTranslationScale(_float fScale) { m_fRootMotionTranslationScale = std::max(0.f, fScale); }
-	void ApplyAttackForwardMovement(_float fSpeed, _float fTimeDelta);
-	void ApplyDirectionalMovement(const _float3& vDirection,_float fSpeed,_float fTimeDelta);
-	void ApplyGroundFollow(_float fFixedTimeDelta);
-	void PrepareLocomotionResume();
-	_bool StartWiggenweldPotionUse();
-	void InitializeSkillSlotUI();
-	_bool TryUseSkillSlot(uint32_t iSlotNumber);
-	_bool RequestAvadaFacialPreview();
-	_bool TryUsePotion();
-	void UpdateSkillSlotCooldowns(_float fTimeDelta);
-	std::optional<CHandle> ConsumeAncientThrowTarget();
-	void SetLumosActive(_bool bActive);
-	void SetLumosHoldAnimationIndex(int32_t iAnimation) { m_iLumosHoldAnimation = iAnimation; }
-	void ToggleLumos() { SetLumosActive(!m_bLumosActive); }
-	_bool IsLumosActive() const { return m_bLumosActive; }
-	_bool HasRawMoveInput() const { return m_bRawMoveInput; }
-	_bool IsSprintRequested() const { return m_bSprintRequested; }
-	_bool IsWalkRequested() const { return m_bWalkRequested; }
-	const _float3& GetRawMoveDirection() const { return m_vRawMoveDirection; }
-	_float GetCurrentMoveSpeed() const { return m_fCurrentMoveSpeed; }
-	void SetCurrentMoveSpeed(_float fSpeed) { m_fCurrentMoveSpeed = std::max(0.f, fSpeed); }
-	void SetFlyRequested(_bool bRequested);
-	_bool IsFlyRequested() const { return m_bFlyRequested; }
-
-	_bool GetRenderInfluence() const { return m_bRenderInfluence; }
-	void SetRenderInfluence(_bool bRenderInfluence) { m_bRenderInfluence = bRenderInfluence; }
-
-
-	void SetBodyEffectID(uint32_t effectID) { m_iDashBodyEffectID = effectID; }
-	void UpdateAttachedEffects();
-	CHandle& GetWeaponHandle() { return m_Partes[ETOUI(PARTES::WEAPON)]; }
-	const CHandle& GetWeaponHandle() const { return m_Partes[ETOUI(PARTES::WEAPON)]; }
-	void SetBroomVisible(_bool bVisible);
-	void SetBroomMovementRatio(_float fRatio);
-	void SetBroomBoostEffectRatio(_float fRatio);
-	_bool IsBroomVisible() const;
-	CHandle GetBroomHandle() const
-	{
-		return m_Partes[ETOUI(PARTES::BROOM)];
-	}
-
-
-	_bool GetInvincible() const { return m_bInvincible; }
-	void SetInvincible(_bool bInvincible) { m_bInvincible = bInvincible; }
-	_bool IsProtegoActive() const { return m_bProtegoActive; }
-	void ActivateProtego(_float fDuration);
-	_bool ConsumeParryCounter(_float3& outAttackPosition);
-	_bool ConsumeProtegoReaction(_float3& outAttackPosition, _bool& outHeavyReaction);
-	void StartProtegoRecoil(const _float3& vAttackPosition);
-	uint32_t GetProtegoParrySequence() const { return m_iProtegoParrySequence; }
-	const _float3& GetLastProtegoHitPosition() const { return m_vLastProtegoHitPosition; }
-private:
+	// 모델 및 렌더링
 	CComModelInstance* m_pComModelInstance{};
 	CComAnimator* m_pModelAnimator{};
 
@@ -246,15 +293,14 @@ private:
 	CComConstantBuffer* m_pComCBufferPerObject{};
 	CComSocket* m_pSocket{};
 
-
 	_float4 m_fAlbedoColor = { 1.f, 1.f, 1.f, 1.f };
-	_float	m_fNormalIntensity = 1.f;
-	_float	m_fRoughnessIntensity = 1.f;
-	_float	m_fMetallicIntensity = 1.f;
-	_float	m_fAmbientIntensity = 1.f;
-	_float	m_fSpecularIntensity = 1.f;
+	_float m_fNormalIntensity = 1.f;
+	_float m_fRoughnessIntensity = 1.f;
+	_float m_fMetallicIntensity = 1.f;
+	_float m_fAmbientIntensity = 1.f;
+	_float m_fSpecularIntensity = 1.f;
 	_float3 m_fEmissiveColor = { 1.f, 1.f, 1.f };
-	_float	m_fEmissiveIntensity = 0.f;
+	_float m_fEmissiveIntensity = 0.f;
 
 	_float3 m_vInitialPosition{};
 
@@ -264,17 +310,16 @@ private:
 	int32_t m_iDebugWandReadyUpperAnim{ -1 };
 	_bool m_bDebugWandReadyPlaying{};
 
-private:
-	_bool	 m_bRenderInfluence{ false	 };
+	_bool m_bRenderInfluence{ false	 };
 	_bool m_bFlyRequested{};
 
-private:
 	struct PROJECTILE_LIFETIME
 	{
 		CHandle hProjectile{};
 		_float fRemainingTime{};
 	};
 
+	// 물리 및 이동
 	CComPxRigidBody* m_pComPxRigidBody{};
 	CComPxBoxCollider* m_pComPxBoxCollider{};
 	CComPxSphereCollider* m_pComPxLeftFootCollider{};
@@ -312,6 +357,7 @@ private:
 	int32_t m_iHp{ 500 };
 	int32_t m_iMaxHp{ 500 };
 
+	// 피격 및 전투 상태
 	_bool m_bDeathEventPublished{};
 	_float3 m_vLastHitPosition{};
 	_float3 m_vKnockdownAttackPosition{};
@@ -328,8 +374,8 @@ private:
 	_float m_fGroundFollowMaxCorrectionSpeed{ 14.f };
 	int32_t m_iGroundFollowPredictionFrames{ 7 };
 	int32_t m_iGroundFollowProbeCount{ 7 };
-	_bool  m_bInvincible{ false };
-	_bool  m_bProtegoActive{ false };
+	_bool m_bInvincible{ false };
+	_bool m_bProtegoActive{ false };
 	_float m_fProtegoRemainTime{};
 	_float m_fParryCounterRemainTime{};
 	PLAYER_STATE m_ePreviousMotionBlurState{ static_cast<PLAYER_STATE>(0) };
@@ -338,9 +384,9 @@ private:
 	static constexpr _float MOTION_BLUR_STATE_PULSE_DURATION = 0.12f;
 	_float m_fProtegoRecoilRemainTime{};
 	_float3 m_vProtegoRecoilDirection{};
-	_bool  m_bStupefyCounterRequested{};
-	_bool  m_bProtegoReactionRequested{};
-	_bool  m_bProtegoHeavyReaction{};
+	_bool m_bStupefyCounterRequested{};
+	_bool m_bProtegoReactionRequested{};
+	_bool m_bProtegoHeavyReaction{};
 	static constexpr _float PARRY_COUNTER_WINDOW = 1.0f;
 	static constexpr int32_t PROTEGO_HEAVY_DAMAGE_THRESHOLD = 50;
 	static constexpr _float PROTEGO_RECOIL_DURATION = 0.2f;
@@ -357,7 +403,6 @@ private:
 	_float3 m_vLastProtegoAttackPosition{};
 	std::vector<PROJECTILE_LIFETIME> m_Projectiles{};
 
-private:
 	// 아씨오 공은 몬스터보다 넓은 거리에서 선택하고 유지한다.
 	static constexpr _float DEFAULT_TARGET_ACQUIRE_RANGE = 100.f;
 	static constexpr _float DEFAULT_TARGET_KEEP_RANGE = 120.f;
@@ -379,8 +424,9 @@ private:
 	CHandle m_hAncientMagicButtonTarget{};
 	CHandle m_hAncientThrowButtonTarget{};
 	StringID m_LevelTag;
-private:
-	CHandle m_UIHandle{};
+
+	// UI 및 루모스
+	CHandle m_hUIController{};
 	_bool m_bSkillSlotUIInitialized{};
 	_bool m_bLumosActive{};
 	std::optional<CHandle> m_hLumosLight{};
@@ -390,43 +436,19 @@ private:
 	_float3 m_vPreviousLumosAttachPosition{};
 	_bool m_bHasPreviousLumosAttachPosition{};
 	int32_t m_iLumosHoldAnimation{ -1 };
-	void UpdateLumosHoldAnimation();
-	void UpdateLumosLight();
-	std::optional<CHandle> FindAncientThrowTarget() const;
-	void UpdateAncientMagicActiveButtons();
-	_bool TryGetLumosGlowWorldMatrix(_float4x4& outWorld) const;
-	void UpdateWiggenweldPotion();
+
 	CHandle m_hWiggenweldPotion{};
 	int32_t m_iWiggenweldPotionBoneIndex{ -1 };
 	_bool m_bWiggenweldPotionDropped{};
 
-#pragma region RAGDOLL
-	friend class CPlayerRagdollController;
-public:
-	_bool RequestRagdollActivation(
-		const _float3& vLinearVelocity = {},
-		const _float3& vAngularVelocityRadians = {});
-	_bool ResetRagdoll();
-	_bool IsRagdollActive() const;
-	_bool TryGetRagdollFollowPosition(_float3& OutPosition) const;
-private:
-	HRESULT InitializeRagdoll();
-	_bool IsRagdollTransitioning() const;
-private:
+	// 랙돌 및 망토
 	UPtr<CPlayerRagdollController> m_pRagdollController{};
-#pragma endregion
 
-#pragma region CAPE
-public:
-	CHandle GetCapeHandle() const { return m_hCape; }
-	void SetCapeHandle(CHandle h) { m_hCape = h; }
-private:
 	CHandle m_hCape{};
-#pragma endregion
 
-private:
+	// 스킬 입력 및 재사용 대기시간
 	PLAYER_SKILL_TYPE m_eSkillType{ PLAYER_SKILL_TYPE::DEFAULT };
-private:
+
 	static constexpr _float DASH_HOLD_TIME = 0.35f;
 
 	_float m_fControlHoldTime{};
@@ -436,29 +458,15 @@ private:
 	uint32_t m_iBufferedSkillSlot{};
 	_float m_fBufferedSkillInputRemainTime{};
 
-
-private:
-	void DelayFinish(_float fTimeDelta);
-private:
+	// 지연 처리 및 UI
 	_float m_fDelayTime{};
-private:
+
 	_bool m_bUI{};
 	_bool m_bDistanceUI{};
 	CHandle m_hUI{};
 
-private:
 	CComSound* m_pComSound{};
-public:
-	CComSound* GetSound() const { return m_pComSound; }
-public:
-	static E::UPtr<CPlayer> Create();
-	E::UPtr<E::CPrototype> Clone(void* pArg) override;
 
-protected:
-	void Free() override;
-
-
-private:
 	_float m_fDistanceOffset{ 1.6f };
 	_float3 m_vSpawnPosition{};
 };

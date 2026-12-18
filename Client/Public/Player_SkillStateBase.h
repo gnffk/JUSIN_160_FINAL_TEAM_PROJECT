@@ -9,6 +9,7 @@ class CPlayer_StateMachine;
 
 class CPlayer_SkillStateBase : public CState
 {
+
 public:
 	DECLARE_DERIVED_TYPE(CPlayer_SkillStateBase, CState)
 
@@ -19,7 +20,6 @@ protected:
 	CPlayer_SkillStateBase() = default;
 	~CPlayer_SkillStateBase() override = default;
 
-protected:
 	CPlayer* GetPlayer(CStateMachine* pStateMachine) const;
 	CPlayer_StateMachine* GetPlayerStateMachine(CStateMachine* pStateMachine) const;
 

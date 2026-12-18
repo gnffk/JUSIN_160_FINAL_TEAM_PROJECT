@@ -6,6 +6,7 @@ NS_BEGIN(Engine)
 
 class ENGINE_DLL CComCharacterMoveIntent final : public CComponent
 {
+
 public:
 	struct DESC : public CComponent::DESC
 	{
@@ -23,7 +24,6 @@ public:
 		_bool bImmediateFacing{};
 	};
 
-public:
 	DECLARE_DERIVED_TYPE(CComCharacterMoveIntent, CComponent)
 
 private:
@@ -31,7 +31,6 @@ private:
 	CComCharacterMoveIntent(const CComCharacterMoveIntent& rhs);
 	~CComCharacterMoveIntent() override;
 
-private:
 	HRESULT Initialize(void* pArg) override;
 
 public:
@@ -56,7 +55,6 @@ public:
 	_bool ConsumeWarpRequest(_float3& vOutPosition);
 	void ClearWarpRequest();
 
-public:
 	void UpdateGUI() override;
 
 private:

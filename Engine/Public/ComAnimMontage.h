@@ -9,6 +9,7 @@ class CComAnimator;
 
 class ENGINE_DLL CComAnimMontage  : public CComponent
 {
+
 public:
 	enum class EVENT_TYPE : uint32_t {
 		SOUND,
@@ -44,24 +45,20 @@ public:
 		std::string strPayload;
 		std::string strBoneName;
 	};
-public:
+
 	CComAnimMontage();
-	
+
 	virtual ~CComAnimMontage();
 
-public:
 	virtual HRESULT Initialize(void* pArg) override;
 	virtual HRESULT Update(_float fTimeDelta) ;
 
-public:
 	HRESULT Load_Montage(const std::string& strPath);
 	HRESULT Save_Montage(const std::string& strPath);
 
-public:
 	void AddClip(const MONTAGE_CLIP& clip);
 	void AddEvent(const MONTAGE_EVENT& eventDesc);
 
-public:
 	_bool IsPlaying() const {
 		return m_bPlaying;
 	}
@@ -74,27 +71,21 @@ public:
 		return m_fDuration;
 	}
 
+	static UPtr<CComAnimMontage> Create();
+	virtual UPtr<CPrototype> Clone(void* pArg) override;
+
+	std::string GetName() { return m_sName;}
+
 private:
 	HRESULT Update_Montage(_float fTimeDelta);
 	HRESULT Process_Clips();
 	HRESULT Process_Events();
 
-public:
-	static UPtr<CComAnimMontage> Create();
-	virtual UPtr<CPrototype> Clone(void* pArg) override;
-
-
-
-public:
-	std::string GetName() { return m_sName;}
-private:
 	CComModelInstance* m_pModelInstance = nullptr;
 
-private:
-	std::vector<MONTAGE_CLIP>  m_Clips;
+	std::vector<MONTAGE_CLIP> m_Clips;
 	std::vector<MONTAGE_EVENT> m_Events;
 
-private:
 	std::string m_sName;
 
 	float m_fDuration = 0.f;
@@ -108,6 +99,5 @@ private:
 
 	std::vector<_bool> m_EventPlayed;
 };
-
 
 NS_END

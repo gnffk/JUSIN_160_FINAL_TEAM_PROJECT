@@ -14,6 +14,7 @@ class CPlayer;
 // PhysX 컴포넌트의 소유권은 CPlayer의 컴포넌트 컨테이너에 있다.
 class CPlayerRagdollController final : public CEngineBase
 {
+
 public:
 	DECLARE_DERIVED_TYPE(CPlayerRagdollController, CEngineBase)
 
@@ -48,7 +49,6 @@ public:
 	// 비활성 상태에서는 애니메이션을 캐시하고 활성 상태에서는 물리 포즈를 본에 기록한다.
 	void UpdatePoseBridge();
 
-public:
 	static UPtr<CPlayerRagdollController> Create(CPlayer& Owner);
 
 private:
@@ -57,7 +57,6 @@ private:
 	void DisableGameplayPhysics();
 	void RestoreGameplayPhysics();
 
-private:
 	// 컨트롤러는 플레이어를 소유하지 않으며 플레이어보다 먼저 파괴되어야 한다.
 	CPlayer& m_Owner;
 	// 컴포넌트의 실제 소유권은 CPlayer의 컴포넌트 컨테이너에 있다.

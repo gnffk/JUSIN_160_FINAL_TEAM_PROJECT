@@ -198,8 +198,8 @@ HRESULT CComAnimator::Initialize(void* pArg)
 		return E_FAIL;
 
 	const auto* pDesc = static_cast<const DESC*>(pArg);
-	m_Comtag = pDesc->sComTag;
-	m_pModelInstance = GetGameObject()->GetComponent<CComModelInstance>(m_Comtag);
+	m_strComponentTag = pDesc->sComTag;
+	m_pModelInstance = GetGameObject()->GetComponent<CComModelInstance>(m_strComponentTag);
 	if (!m_pModelInstance || !m_pModelInstance->GetModel())
 		return E_FAIL;
 
@@ -223,7 +223,7 @@ HRESULT CComAnimator::Update(_float fTimeDelta)
 	if (!m_bPlay)
 		return S_OK;
 
-	switch (m_iPlayAnimationType)
+	switch (m_ePlayAnimationType)
 	{
 	case ANIMTYPE::ANIM:
 		if (m_eEvaluationMode == EVALUATION_MODE::GPU)
@@ -519,7 +519,7 @@ void CComAnimator::Play_Anim(int32_t iAnimIndex, _bool bLoop, _float fBlendDurat
 	
 	}
 	m_fRatio = 0.f;
-	m_iPlayAnimationType = ANIMTYPE::ANIM;
+	m_ePlayAnimationType = ANIMTYPE::ANIM;
 	m_bPlay = true;
 	Invalidate_RootMotionCache();
 }
@@ -644,11 +644,11 @@ void CComAnimator::Play_Action(int32_t iActionIndex, _float fBlendDuration)
 		m_Actions[iActionIndex].Anims.front().iAnimIndex >= static_cast<int32_t>(ResAnims.size()))
 		return;
 
-	m_curActionsAnim = 0;
-	m_curActions = iActionIndex;
-	m_ActionTime = 0.f;
+	m_iActionClipIndex = 0;
+	m_iCurrentActionIndex = iActionIndex;
+	m_fActionTime = 0.f;
 	// 같은 애니메이션이면 다시 세팅하지 않음
-	if (m_CurAnimState.iAnimIndex == m_Actions[m_curActions].Anims[m_curActionsAnim].iAnimIndex)
+	if (m_CurAnimState.iAnimIndex == m_Actions[m_iCurrentActionIndex].Anims[m_iActionClipIndex].iAnimIndex)
 		return;
 
 	// 이전 상태 저장
@@ -657,9 +657,9 @@ void CComAnimator::Play_Action(int32_t iActionIndex, _float fBlendDuration)
 	// 현재 상태 새로 세팅
 	m_CurAnimState.Reset();
 
-	m_CurAnimState.iAnimIndex = m_Actions[m_curActions].Anims[m_curActionsAnim].iAnimIndex;
+	m_CurAnimState.iAnimIndex = m_Actions[m_iCurrentActionIndex].Anims[m_iActionClipIndex].iAnimIndex;
 	m_CurAnimState.fTrackPosition = 0.f;
-	m_CurAnimState.fSpeed = m_Actions[m_curActions].Anims[m_curActionsAnim].fSpeed;
+	m_CurAnimState.fSpeed = m_Actions[m_iCurrentActionIndex].Anims[m_iActionClipIndex].fSpeed;
 	m_CurAnimState.bLoop = false;
 	m_CurAnimState.bFinished = false;
 
@@ -684,7 +684,7 @@ void CComAnimator::Play_Action(int32_t iActionIndex, _float fBlendDuration)
 
 	}
 
-	m_iPlayAnimationType = ANIMTYPE::ACTION;
+	m_ePlayAnimationType = ANIMTYPE::ACTION;
 	m_bPlay = true;
 	Invalidate_RootMotionCache();
 
@@ -767,7 +767,7 @@ void CComAnimator::Update_ActionState(_float fTimeDelta, ANIMSTRUCT& AnimState)
 	_float fPrevTrackPosition = AnimState.fTrackPosition;
 
 	AnimState.fTrackPosition += pResAnim->GetTickPerSecond() * fTimeDelta * AnimState.fSpeed;
-	m_ActionTime += pResAnim->GetTickPerSecond() * fTimeDelta * AnimState.fSpeed;
+	m_fActionTime += pResAnim->GetTickPerSecond() * fTimeDelta * AnimState.fSpeed;
 	
 
 	const _float fDuration = pResAnim->GetDuration();
@@ -779,25 +779,25 @@ void CComAnimator::Update_ActionState(_float fTimeDelta, ANIMSTRUCT& AnimState)
 	{
 		AnimState.fTrackPosition = fDuration;
 		AnimState.bFinished = true;
-		if (m_curActionsAnim < 0 || m_curActions < 0) {
-			m_curActionsAnim = 0;
-			m_iPlayAnimationType = ANIMTYPE::ACTION;
-			m_curActions = 0;
-			m_ActionTime = 0.f;
+		if (m_iActionClipIndex < 0 || m_iCurrentActionIndex < 0) {
+			m_iActionClipIndex = 0;
+			m_ePlayAnimationType = ANIMTYPE::ACTION;
+			m_iCurrentActionIndex = 0;
+			m_fActionTime = 0.f;
 			m_bPlay = false;
 		}
-		else if (m_curActionsAnim + 1 >= static_cast<int32_t>(m_Actions[m_curActions].Anims.size())) {
-			m_curActionsAnim = 0;			
-			m_iPlayAnimationType = ANIMTYPE::ACTION;
-			m_curActions = 0;
-			m_ActionTime = 0.f;
+		else if (m_iActionClipIndex + 1 >= static_cast<int32_t>(m_Actions[m_iCurrentActionIndex].Anims.size())) {
+			m_iActionClipIndex = 0;
+			m_ePlayAnimationType = ANIMTYPE::ACTION;
+			m_iCurrentActionIndex = 0;
+			m_fActionTime = 0.f;
 			m_bPlay = false;
 		}
 		else {
 			{
-				m_curActionsAnim += 1;
-				if (m_Actions[m_curActions].Anims[m_curActionsAnim].iAnimIndex < 0 ||
-					m_Actions[m_curActions].Anims[m_curActionsAnim].iAnimIndex >= static_cast<int32_t>(ResAnims.size()))
+				m_iActionClipIndex += 1;
+				if (m_Actions[m_iCurrentActionIndex].Anims[m_iActionClipIndex].iAnimIndex < 0 ||
+					m_Actions[m_iCurrentActionIndex].Anims[m_iActionClipIndex].iAnimIndex >= static_cast<int32_t>(ResAnims.size()))
 				{
 					m_bPlay = false;
 					return;
@@ -809,9 +809,9 @@ void CComAnimator::Update_ActionState(_float fTimeDelta, ANIMSTRUCT& AnimState)
 				// 현재 상태 새로 세팅
 				m_CurAnimState.Reset();
 
-				m_CurAnimState.iAnimIndex = m_Actions[m_curActions].Anims[m_curActionsAnim].iAnimIndex;
+				m_CurAnimState.iAnimIndex = m_Actions[m_iCurrentActionIndex].Anims[m_iActionClipIndex].iAnimIndex;
 				m_CurAnimState.fTrackPosition = 0.f;
-				m_CurAnimState.fSpeed = m_Actions[m_curActions].Anims[m_curActionsAnim].fSpeed;
+				m_CurAnimState.fSpeed = m_Actions[m_iCurrentActionIndex].Anims[m_iActionClipIndex].fSpeed;
 				m_CurAnimState.bLoop = false;
 				m_CurAnimState.bFinished = false;
 
@@ -836,7 +836,7 @@ void CComAnimator::Update_ActionState(_float fTimeDelta, ANIMSTRUCT& AnimState)
 
 				}
 
-				m_iPlayAnimationType = ANIMTYPE::ACTION;
+				m_ePlayAnimationType = ANIMTYPE::ACTION;
 				m_bPlay = true;
 			}
 		}

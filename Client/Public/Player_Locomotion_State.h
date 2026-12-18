@@ -1,4 +1,3 @@
-
 #pragma once
 #include "Client_Defines.h"
 #include "StateMachine.h"
@@ -9,9 +8,9 @@ class CPlayer;
 
 class CPlayer_Locomotion_State final : public CState
 {
+
 public:
 	DECLARE_DERIVED_TYPE(CPlayer_Locomotion_State, CState)
-
 
 	enum class MOVE_DIRECTION : uint32_t
 	{

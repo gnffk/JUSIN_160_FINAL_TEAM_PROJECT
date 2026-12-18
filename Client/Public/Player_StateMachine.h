@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include "Client_Defines.h"
@@ -40,6 +39,7 @@ enum class PLAYER_STATE : uint32_t
 
 class CPlayer_StateMachine final : public CStateMachine
 {
+
 public:
 	DECLARE_DERIVED_TYPE(CPlayer_StateMachine, CStateMachine)
 
@@ -48,7 +48,6 @@ private:
 	CPlayer_StateMachine(const CPlayer_StateMachine& rhs);
 	~CPlayer_StateMachine() override = default;
 
-private:
 	HRESULT Initialize(void* pArg) override;
 
 public:
@@ -67,14 +66,12 @@ public:
 	static UPtr<CPlayer_StateMachine> Create();
 	UPtr<CPrototype> Clone(void* pArg) override;
 
-
 private:
 	_bool IsRegistered(PLAYER_STATE eState) const;
 	static _bool IsSkillState(PLAYER_STATE eState);
 	_bool CanTransition(PLAYER_STATE eCurrent, PLAYER_STATE eNext) const;
 	uint32_t GetTransitionPriority(PLAYER_STATE eState) const;
 
-private:
 	std::unordered_set<uint32_t> m_RegisteredStateIDs{};
 	PLAYER_STATE m_eCurrentState = PLAYER_STATE::NONE;
 	PLAYER_STATE m_eRequestedState = PLAYER_STATE::NONE;

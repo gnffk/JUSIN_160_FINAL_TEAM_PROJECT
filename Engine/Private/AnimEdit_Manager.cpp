@@ -1385,7 +1385,7 @@ void CAnimEdit_Manager::IMGUI_TopBar_Action(CGameObject* pSampleObj, CComAnimato
 	ImGui::SameLine();
 	if (ImGui::Button("Save Actions", ImVec2(110.f, 28.f)))
 	{
-		m_ActionStatus = SaveActions(*pComAnimator, m_ActionFilePath)
+		m_strActionStatus = SaveActions(*pComAnimator, m_ActionFilePath)
 			? "Actions saved."
 			: "Failed to save Actions.";
 	}
@@ -1393,7 +1393,7 @@ void CAnimEdit_Manager::IMGUI_TopBar_Action(CGameObject* pSampleObj, CComAnimato
 	ImGui::SameLine();
 	if (ImGui::Button("Load Actions", ImVec2(110.f, 28.f)))
 	{
-		m_ActionStatus = LoadActions(*pComAnimator, m_ActionFilePath)
+		m_strActionStatus = LoadActions(*pComAnimator, m_ActionFilePath)
 			? "Actions loaded."
 			: "Failed to load Actions.";
 	}
@@ -1436,8 +1436,8 @@ void CAnimEdit_Manager::IMGUI_ActionEditor()
 	strncpy_s(pathBuffer, m_ActionFilePath.string().c_str(), _TRUNCATE);
 	if (ImGui::InputText("##ActionFile", pathBuffer, sizeof(pathBuffer)))
 		m_ActionFilePath = pathBuffer;
-	if (!m_ActionStatus.empty())
-		ImGui::TextColored(ImVec4(0.45f, 0.85f, 0.45f, 1.f), "%s", m_ActionStatus.c_str());
+	if (!m_strActionStatus.empty())
+		ImGui::TextColored(ImVec4(0.45f, 0.85f, 0.45f, 1.f), "%s", m_strActionStatus.c_str());
 
 	ImGui::BeginChild("ActionList", ImVec2(220.f, 0.f), true);
 	for (int32_t i = 0; i < static_cast<int32_t>(actions.size()); ++i)

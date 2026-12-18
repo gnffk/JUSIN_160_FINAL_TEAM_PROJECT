@@ -1217,7 +1217,7 @@ void CPlayer::PriorityUpdate(E::_float fTimeDelta)
 		}
 	}
 	else {
-		auto* pUIController = CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_UIHandle);
+		auto* pUIController = CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_hUIController);
 		CGameObject* pTarget = CGameInstance::Get().GetGameObjectByHandle(m_hAutoTarget);
 		if (pTarget && !IsPlayerLockOnTargetCandidate(pTarget, GetHandle()))
 		{
@@ -1327,7 +1327,7 @@ void CPlayer::PriorityUpdate(E::_float fTimeDelta)
 	}
 
 	// 충돌/타겟 판정은 그대로 두고, 감지 상태가 바뀌는 순간에만 UI를 토글한다.
-	if (auto* pUIController = CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_UIHandle))
+	if (auto* pUIController = CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_hUIController))
 	{
 		CHandle hDetectedTarget{};
 
@@ -1438,11 +1438,11 @@ void CPlayer::PriorityUpdate(E::_float fTimeDelta)
 
 	if (CGameInstance::Get().KeyDown(DIK_X) &&
 		CPlayer_SkillStateBase::HasValidTarget(*this) &&
-		CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_UIHandle) &&
-		CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_UIHandle)->CanUseFinisher())
+		CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_hUIController) &&
+		CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_hUIController)->CanUseFinisher())
 	{
 		if (auto* pUIController =
-			CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_UIHandle))
+			CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_hUIController))
 		{
 			pUIController->AddFinisher(-100.f / 3.f);
 		}
@@ -1568,7 +1568,7 @@ void CPlayer::InitializeSkillSlotUI()
 		return;
 
 	auto* pUIController =
-		CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_UIHandle);
+		CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_hUIController);
 	if (!pUIController)
 		return;
 	if (GET_SINGLE(UIManager)->HasInitializedSpellSlots())
@@ -1631,7 +1631,7 @@ _bool CPlayer::RequestAvadaFacialPreview()
 _bool CPlayer::TryUseSkillSlot(uint32_t iSlotNumber)
 {
 	auto* pUIController =
-		CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_UIHandle);
+		CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_hUIController);
 	if (!pUIController || !m_pStateMachine ||
 		iSlotNumber < 1u || iSlotNumber > m_SkillSlotCooldowns.size())
 		return false;
@@ -1701,7 +1701,7 @@ _bool CPlayer::TryUseSkillSlot(uint32_t iSlotNumber)
 void CPlayer::UpdateSkillSlotCooldowns(_float fTimeDelta)
 {
 	auto* pUIController =
-		CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_UIHandle);
+		CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_hUIController);
 	for (size_t i = 0; i < m_SkillSlotCooldowns.size(); ++i)
 	{
 		auto& fCooldown = m_SkillSlotCooldowns[i];
@@ -1724,7 +1724,7 @@ _bool CPlayer::TryUsePotion()
 	constexpr int32_t POTION_HEAL_AMOUNT = 400;
 
 	auto* pUIController =
-		CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_UIHandle);
+		CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_hUIController);
 	if (!pUIController || !pUIController->HasPotion() || !m_pStateMachine ||
 		!m_pStateMachine->RequestState(PLAYER_STATE::POTION))
 		return false;
@@ -2250,13 +2250,13 @@ void CPlayer::Update(E::_float fTimeDelta)
 			});
 	}
 
-	if (nullptr == CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_UIHandle))
+	if (nullptr == CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_hUIController))
 	{
 		m_bSkillSlotUIInitialized = false;
 
 		const auto hUIController = GET_SINGLE(UIManager)->GetUIController();
 		if (hUIController.has_value())
-			m_UIHandle = *hUIController;
+			m_hUIController = *hUIController;
 	}
 	InitializeSkillSlotUI();
 
@@ -2917,7 +2917,7 @@ _bool CPlayer::OnQueryHit(CGameObject* pAttacker,const PX_OVERLAP_RESULT& tHit,i
 	m_vLastHitPosition = vHitPosition;
 
 	if (auto* pUIController =
-		CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_UIHandle))
+		CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_hUIController))
 	{
 		pUIController->AddHP(-static_cast<_float>(iAppliedDamage));
 	}
@@ -2954,7 +2954,7 @@ _bool CPlayer::OnQueryHit(int32_t iDamage, const _float3& vHitPosition)
 	m_vLastHitPosition = vHitPosition;
 
 	if (auto* pUIController =
-		CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_UIHandle))
+		CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_hUIController))
 	{
 		pUIController->AddHP(-static_cast<_float>(iAppliedDamage));
 	}
@@ -2994,7 +2994,7 @@ _bool CPlayer::OnQueryHit(int32_t iDamage)
 	m_iHp -= iAppliedDamage;
 	
 
-	if (auto* pUIController = CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_UIHandle))
+	if (auto* pUIController = CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_hUIController))
 	{
 		pUIController->AddHP(-static_cast<_float>(iAppliedDamage));
 	}
@@ -3343,7 +3343,7 @@ _bool CPlayer::FireStupefyProjectile()
 			vLook = XMVectorSet(0.f, 0.f, 1.f, 0.f);
 		else
 			vLook = XMVector3Normalize(vLook);
-		XMStoreFloat3(&vEndPosition, XMLoadFloat3(&vStartPosition) + vLook * m_StupefyDebug.fRange);
+		XMStoreFloat3(&vEndPosition, XMLoadFloat3(&vStartPosition) + vLook * m_tStupefyDebug.fRange);
 	}
 
 	CPlayer_Stupefy_Bullet::DESC Desc{};
@@ -3352,19 +3352,19 @@ _bool CPlayer::FireStupefyProjectile()
 	Desc.vEndPosition = vEndPosition;
 	Desc.hOwner = GetHandle();
 	Desc.eSkillType = PLAYER_SKILL_TYPE::ATTACK;
-	Desc.fSpeed = m_StupefyDebug.fSpeed;
-	Desc.fLifeTime = m_StupefyDebug.fLifeTime;
-	Desc.fRadius = m_StupefyDebug.fRadius;
-	Desc.fCurveAmplitude = m_StupefyDebug.fCurveAmplitude;
-	Desc.fCurveFrequency = m_StupefyDebug.fCurveFrequency;
-	Desc.iPathSampleCount = static_cast<uint32_t>(m_StupefyDebug.iPathSampleCount);
-	Desc.sProjectileEffectName = m_StupefyDebug.bCore ? "KMS_Stupefy_Core" : "";
-	Desc.sTrailParticleQueue = m_StupefyDebug.bRibbonTrail ? "KMS_Stupefy_Trail" : "";
-	Desc.sImpactEffectName = m_StupefyDebug.bImpact ? "KMS_Stupefy_Impact" : "";
-	Desc.fTrailSpacing = m_StupefyDebug.fTrailSpacing;
-	Desc.bDebugSphere = m_StupefyDebug.bDebugSphere;
-	Desc.bDebugPath = m_StupefyDebug.bDebugPath;
-	Desc.bEnableSounds = m_StupefyDebug.bSound;
+	Desc.fSpeed = m_tStupefyDebug.fSpeed;
+	Desc.fLifeTime = m_tStupefyDebug.fLifeTime;
+	Desc.fRadius = m_tStupefyDebug.fRadius;
+	Desc.fCurveAmplitude = m_tStupefyDebug.fCurveAmplitude;
+	Desc.fCurveFrequency = m_tStupefyDebug.fCurveFrequency;
+	Desc.iPathSampleCount = static_cast<uint32_t>(m_tStupefyDebug.iPathSampleCount);
+	Desc.sProjectileEffectName = m_tStupefyDebug.bCore ? "KMS_Stupefy_Core" : "";
+	Desc.sTrailParticleQueue = m_tStupefyDebug.bRibbonTrail ? "KMS_Stupefy_Trail" : "";
+	Desc.sImpactEffectName = m_tStupefyDebug.bImpact ? "KMS_Stupefy_Impact" : "";
+	Desc.fTrailSpacing = m_tStupefyDebug.fTrailSpacing;
+	Desc.bDebugSphere = m_tStupefyDebug.bDebugSphere;
+	Desc.bDebugPath = m_tStupefyDebug.bDebugPath;
+	Desc.bEnableSounds = m_tStupefyDebug.bSound;
 
 	const auto hProjectile = CGameInstance::Get().AddGameObjectToLayer(
 		m_LevelTag,
@@ -3376,7 +3376,7 @@ _bool CPlayer::FireStupefyProjectile()
 	m_hLastStupefyProjectile = *hProjectile;
 
 	// [Stupefy Muzzle] 유성 핵이 응축되며 청백색과 보랏빛 별가루가 터지는 시작점.
-	if (m_StupefyDebug.bMuzzle)
+	if (m_tStupefyDebug.bMuzzle)
 		CGameInstance::Get().Spawn("KMS_Stupefy_Muzzle_Queue.json", spawnWorld);
 	return true;
 }
@@ -3399,29 +3399,29 @@ void CPlayer::UpdateStupefyDebugGUI()
 	}
 	ImGui::SameLine();
 	if (ImGui::Button("Reset Stupefy Values"))
-		m_StupefyDebug = {};
+		m_tStupefyDebug = {};
 
 	ImGui::Separator();
 	ImGui::TextUnformatted("Layers");
-	ImGui::Checkbox("Muzzle Flash", &m_StupefyDebug.bMuzzle);
-	ImGui::Checkbox("Projectile Core", &m_StupefyDebug.bCore);
-	ImGui::Checkbox("Ribbon Trail", &m_StupefyDebug.bRibbonTrail);
-	ImGui::Checkbox("Impact Flash", &m_StupefyDebug.bImpact);
-	ImGui::Checkbox("Debug Projectile Sphere", &m_StupefyDebug.bDebugSphere);
-	ImGui::Checkbox("Debug Sweep Path", &m_StupefyDebug.bDebugPath);
+	ImGui::Checkbox("Muzzle Flash", &m_tStupefyDebug.bMuzzle);
+	ImGui::Checkbox("Projectile Core", &m_tStupefyDebug.bCore);
+	ImGui::Checkbox("Ribbon Trail", &m_tStupefyDebug.bRibbonTrail);
+	ImGui::Checkbox("Impact Flash", &m_tStupefyDebug.bImpact);
+	ImGui::Checkbox("Debug Projectile Sphere", &m_tStupefyDebug.bDebugSphere);
+	ImGui::Checkbox("Debug Sweep Path", &m_tStupefyDebug.bDebugPath);
 	ImGui::TextDisabled("These options affect newly fired test projectiles.");
-	ImGui::Checkbox("Projectile Sound", &m_StupefyDebug.bSound);
+	ImGui::Checkbox("Projectile Sound", &m_tStupefyDebug.bSound);
 
 	ImGui::Separator();
 	ImGui::TextUnformatted("Flight Tuning");
-	ImGui::DragFloat("Speed", &m_StupefyDebug.fSpeed, 1.f, 1.f, 300.f, "%.1f");
-	ImGui::DragFloat("Range", &m_StupefyDebug.fRange, 0.5f, 1.f, 100.f, "%.1f");
-	ImGui::DragFloat("Life Time", &m_StupefyDebug.fLifeTime, 0.05f, 0.1f, 10.f, "%.2f");
-	ImGui::DragFloat("Sweep Radius", &m_StupefyDebug.fRadius, 0.005f, 0.01f, 2.f, "%.3f");
-	ImGui::DragFloat("Curve Amplitude", &m_StupefyDebug.fCurveAmplitude, 0.005f, 0.f, 2.f, "%.3f");
-	ImGui::DragFloat("Curve Frequency", &m_StupefyDebug.fCurveFrequency, 0.05f, 0.f, 10.f, "%.2f");
-	ImGui::DragFloat("Trail Spacing", &m_StupefyDebug.fTrailSpacing, 0.005f, 0.01f, 2.f, "%.3f");
-	ImGui::DragInt("Path Samples", &m_StupefyDebug.iPathSampleCount, 1.f, 8, 256);
+	ImGui::DragFloat("Speed", &m_tStupefyDebug.fSpeed, 1.f, 1.f, 300.f, "%.1f");
+	ImGui::DragFloat("Range", &m_tStupefyDebug.fRange, 0.5f, 1.f, 100.f, "%.1f");
+	ImGui::DragFloat("Life Time", &m_tStupefyDebug.fLifeTime, 0.05f, 0.1f, 10.f, "%.2f");
+	ImGui::DragFloat("Sweep Radius", &m_tStupefyDebug.fRadius, 0.005f, 0.01f, 2.f, "%.3f");
+	ImGui::DragFloat("Curve Amplitude", &m_tStupefyDebug.fCurveAmplitude, 0.005f, 0.f, 2.f, "%.3f");
+	ImGui::DragFloat("Curve Frequency", &m_tStupefyDebug.fCurveFrequency, 0.05f, 0.f, 10.f, "%.2f");
+	ImGui::DragFloat("Trail Spacing", &m_tStupefyDebug.fTrailSpacing, 0.005f, 0.01f, 2.f, "%.3f");
+	ImGui::DragInt("Path Samples", &m_tStupefyDebug.iPathSampleCount, 1.f, 8, 256);
 
 	ImGui::Separator();
 	ImGui::TextUnformatted("Effect Data Names");
@@ -3599,7 +3599,7 @@ std::optional<CHandle> CPlayer::FindAncientThrowTarget() const
 void CPlayer::UpdateAncientMagicActiveButtons()
 {
 	auto* pUIController =
-		CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_UIHandle);
+		CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_hUIController);
 	const _bool bCanRequestAncientMagic = m_pStateMachine &&
 		m_pStateMachine->GetCurrentState() != PLAYER_STATE::ANCIENT_ATTACK_SKILL;
 
@@ -3794,7 +3794,7 @@ void CPlayer::DelayFinish(_float fTimeDelta)
 		{
 			// 사망 연출 재생 후 게임을 종료한다.
 			m_fDelayTime = -1.f;
-			auto* pUIController = CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_UIHandle);
+			auto* pUIController = CGameInstance::Get().GetGameObjectByHandleT<CUIController>(m_hUIController);
 
 			pUIController->CreateDeathScene();
 		}

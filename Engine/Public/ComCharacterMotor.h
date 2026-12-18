@@ -9,6 +9,7 @@ class CComCharacterMoveIntent;
 
 class ENGINE_DLL CComCharacterMotor final : public CComponent
 {
+
 public:
 	struct DESC : public CComponent::DESC
 	{
@@ -23,7 +24,6 @@ public:
 		_bool bSyncTransform{ true };
 	};
 
-public:
 	DECLARE_DERIVED_TYPE(CComCharacterMotor, CComponent)
 
 private:
@@ -31,7 +31,6 @@ private:
 	CComCharacterMotor(const CComCharacterMotor& rhs);
 	~CComCharacterMotor() override;
 
-private:
 	HRESULT Initialize(void* pArg) override;
 
 public:
